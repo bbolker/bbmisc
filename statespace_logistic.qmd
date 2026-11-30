@@ -1,0 +1,631 @@
+---
+title: "State-space discrete logistic model: JAGS, NIMBLE, and RTMB/tmbstan"
+format:
+  html:
+    embed-resources: true
+    toc: true
+    code-fold: true
+bibliography: statespace_logistic.bib
+execute:
+  message: false
+  warning: false
+---
+
+This document refits the state-space model from Chapter 11 of
+*Ecological Models and Data in R* (originally fitted with R2WinBUGS) using
+JAGS (via `R2jags`), NIMBLE, and RTMB (sampled with `tmbstan`). The priors differ from those in the book:
+
+- $r$, $K$, $n_0$: log-normal
+- $\sigma_{\text{obs}}$, $\sigma_{\text{proc}}$ (standard deviations): half-Normal
+
+## Model
+
+$$
+\begin{aligned}
+T_1 &= n_0 \\
+T_i &\sim \text{Normal}\left(T_{i-1} + r T_{i-1}(1-T_{i-1}/K),\; \sigma_{\text{proc}}^2\right), \quad i = 2, \ldots, N \\
+O_i &\sim \text{Normal}\left(T_i,\; \sigma_{\text{obs}}^2\right), \quad i = 1, \ldots, N
+\end{aligned}
+$$
+
+Priors:
+
+$$
+\begin{aligned}
+r &\sim \text{LogNormal}(\mu_r, s_r) \\
+K &\sim \text{LogNormal}(\mu_K, s_K) \\
+n_0 &\sim \text{LogNormal}(\mu_{n_0}, s_{n_0}) \\
+\sigma_{\text{obs}}, \sigma_{\text{proc}} &\sim \text{Normal}^+(0, s_\sigma)
+\end{aligned}
+$$
+
+## Setup
+
+```{r setup}
+library(R2jags)
+library(nimble)
+library(RTMB)
+library(tmbstan)
+library(coda)
+library(posterior)
+library(bayesplot)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+theme_set(theme_bw())
+okabe_ito <- c("#E69F00", "#56B4E9", "#009E73", "#0072B2",
+               "#D55E00", "#CC79A7")
+opts <- options(ggplot2.discrete.colour = okabe_ito,
+                ggplot2.discrete.fill = okabe_ito)
+## single-threaded BLAS, since Stan chains run in parallel
+RhpcBLASctl::blas_set_num_threads(1)
+set.seed(20261127)
+```
+
+## Data
+
+The same simulated series as in the book (`y.procobs2`): $r=0.25$, $K=10$,
+$n_0=3$, process and observation variances both 0.5, 100 time steps.
+
+```{r data}
+simlogistdata <- function(seed = 1001,
+                          r = 1, K = 10, n0 = 1, t0 = 1, tot.t = 10, dt = 0.5,
+                          sd.proc = 1, sd.obs = 1) {
+  if (!is.null(seed)) set.seed(seed)
+  tvec <- seq(1, tot.t, by = dt)
+  n <- length(tvec)
+  y <- numeric(n)
+  y[1] <- n0
+  e.proc <- rnorm(n, mean = 0, sd = sd.proc)
+  e.obs <- rnorm(n, mean = 0, sd = sd.obs)
+  for (i in 2:n) {
+    y[i] <- y[i-1] + (r*y[i-1]*(1-y[i-1]/K) + e.proc[i-1])*dt
+  }
+  cbind(tvec, y.procobs = y + e.obs)
+}
+true_vals <- c(r = 0.25, K = 10, n0 = 3, var_proc = 0.5, var_obs = 0.5)
+newdata2 <- simlogistdata(tot.t = 100, sd.proc = sqrt(0.5), sd.obs = sqrt(0.5),
+                          n0 = 3, r = 0.25, seed = 1002, dt = 1)
+o <- unname(newdata2[, "y.procobs"])
+N <- length(o)
+set.seed(20261127)  ## simlogistdata() reset the RNG state
+```
+
+```{r plot-data}
+#| fig-height: 3
+ggplot(data.frame(time = seq_along(o), o), aes(time, o)) +
+  geom_point() + geom_line(alpha = 0.3) +
+  labs(y = "observed N")
+```
+
+## Prior hyperparameters
+
+The log-normal priors are centred on rough, data-based guesses, with
+$s = 1$ on the log scale (a 95% prior range of about a factor of 7 either
+way). $\mu_r$ is centred on 0.5, $\mu_K$ on the largest observation, and
+$\mu_{n_0}$ on the first observation (which is positive in this series). The
+half-Normal scale for the standard deviations is $s_\sigma = 2$ (the data
+range from about 0 to 12, so this allows for very noisy data).
+
+```{r priors}
+stopifnot(o[1] > 0)
+prior_pars <- list(mu_r = log(0.5), sd_r = 1,
+                   mu_K = log(max(o)), sd_K = 1,
+                   mu_n0 = log(o[1]), sd_n0 = 1,
+                   sd_sigma = 2)
+unlist(prior_pars)
+```
+
+All three MCMC methods use 4 chains. Starting values are spread out a little
+across chains; the latent states start at the observed values.
+
+```{r inits}
+nchains <- 4
+make_inits <- function(i) {
+  list(r = c(0.1, 0.2, 0.4, 0.8)[i],
+       K = max(o) * c(0.8, 1, 1.2, 1.5)[i],
+       n0 = o[1],
+       sigma.obs = c(1, 0.7, 1.4, 0.6)[i],
+       sigma.proc = c(1, 1.4, 0.7, 0.6)[i])
+}
+## latent states: t[1] is deterministic (= n0), so it gets no starting value
+t_init <- c(NA, o[-1])
+```
+
+## JAGS (R2jags)
+
+`R2jags::jags()` accepts the model as an R function, which it writes to a
+temporary BUGS file with `R2WinBUGS::write.model()`. Writing the model as a
+function keeps the code self-contained (unlike reading the model from an
+external file) and gets syntax highlighting (unlike including the model
+inline as a character string). JAGS's truncation syntax
+`dnorm(...) T(0,)` isn't valid R, so we join the two parts with the dummy
+operator `%_%`, which `write.model()` removes.
+
+```{r jags-model}
+jags_model <- function() {
+  t[1] <- n0
+  o[1] ~ dnorm(t[1], tau.obs)
+  for (i in 2:N) {
+    v[i] <- t[i-1] + r*t[i-1]*(1 - t[i-1]/K)
+    t[i] ~ dnorm(v[i], tau.proc)
+    o[i] ~ dnorm(t[i], tau.obs)
+  }
+  ## JAGS's dnorm and dlnorm take precisions (1/sd^2)
+  tau.obs <- 1/sigma.obs^2
+  tau.proc <- 1/sigma.proc^2
+  ## priors
+  r ~ dlnorm(mu_r, 1/sd_r^2)
+  K ~ dlnorm(mu_K, 1/sd_K^2)
+  n0 ~ dlnorm(mu_n0, 1/sd_n0^2)
+  sigma.obs ~ dnorm(0, 1/sd_sigma^2) %_% T(0, )
+  sigma.proc ~ dnorm(0, 1/sd_sigma^2) %_% T(0, )
+}
+```
+
+```{r jags-fit}
+#| cache: true
+#| cache.extra: !expr rlang::hash(list(o, prior_pars, deparse(jags_model), deparse(make_inits), t_init))
+jags_data <- c(list(o = o, N = N), prior_pars)
+jags_inits <- lapply(1:nchains, function(i) c(make_inits(i), list(t = t_init)))
+params <- c("r", "K", "n0", "sigma.obs", "sigma.proc")
+jags_time <- system.time(
+  jags_fit <- jags(data = jags_data, inits = jags_inits,
+                   parameters.to.save = params,
+                   model.file = jags_model, n.chains = nchains,
+                   n.iter = 20000, n.burnin = 5000, n.thin = 10,
+                   progress.bar = "none")
+)
+jags_fit$BUGSoutput$summary[, c("mean", "2.5%", "50%", "97.5%", "Rhat", "n.eff")]
+jags_mcmc <- as.mcmc(jags_fit)
+```
+
+## NIMBLE
+
+The model code is almost the same as for JAGS. Differences: NIMBLE lets us
+give standard deviations directly (`sdlog =`, `sd =`), and truncation uses
+`T(dist, lower, )`.
+
+```{r nimble-model}
+nimble_code <- nimbleCode({
+  t[1] <- n0
+  o[1] ~ dnorm(t[1], sd = sigma.obs)
+  for (i in 2:N) {
+    v[i] <- t[i-1] + r*t[i-1]*(1 - t[i-1]/K)
+    t[i] ~ dnorm(v[i], sd = sigma.proc)
+    o[i] ~ dnorm(t[i], sd = sigma.obs)
+  }
+  r ~ dlnorm(mu_r, sdlog = sd_r)
+  K ~ dlnorm(mu_K, sdlog = sd_K)
+  n0 ~ dlnorm(mu_n0, sdlog = sd_n0)
+  sigma.obs ~ T(dnorm(0, sd = sd_sigma), 0, )
+  sigma.proc ~ T(dnorm(0, sd = sd_sigma), 0, )
+})
+```
+
+By default NIMBLE assigns a scalar random-walk Metropolis sampler to every
+node without a conjugate full conditional. Here that is every node except
+the last latent state, because each $T_i$ enters the mean of $T_{i+1}$
+nonlinearly. JAGS uses slice samplers for these nodes. With NIMBLE's
+default samplers the latent states mix slowly, and so do $\sigma_{\text{obs}}$
+and $\sigma_{\text{proc}}$, which depend strongly on the states: the effective
+sample sizes for the two SDs are 3--4 times smaller than with JAGS. Using
+slice samplers throughout (`onlySlice = TRUE`) gives mixing as good as JAGS's.
+To change the samplers we build the MCMC step by step instead of calling
+`nimbleMCMC()`.
+
+```{r nimble-fit}
+#| results: hide
+#| cache: true
+#| cache.extra: !expr rlang::hash(list(o, prior_pars, deparse(nimble_code), deparse(make_inits), t_init))
+nimble_inits <- lapply(1:nchains, function(i) c(make_inits(i), list(t = t_init)))
+nimble_time <- system.time({
+  nimble_model <- nimbleModel(nimble_code,
+                              constants = c(list(N = N), prior_pars),
+                              data = list(o = o),
+                              inits = nimble_inits[[1]])
+  nimble_conf <- configureMCMC(nimble_model, monitors = params, thin = 10,
+                               onlySlice = TRUE)
+  nimble_mcmc_fun <- buildMCMC(nimble_conf)
+  c_model <- compileNimble(nimble_model)
+  c_mcmc <- compileNimble(nimble_mcmc_fun, project = nimble_model)
+  nimble_mcmc <- runMCMC(c_mcmc, niter = 20000, nburnin = 5000,
+                         nchains = nchains, inits = nimble_inits,
+                         setSeed = 20261127 + 1:nchains,
+                         samplesAsCodaMCMC = TRUE, progressBar = FALSE)
+})
+```
+
+```{r nimble-summary}
+summary(nimble_mcmc)$quantiles
+gelman.diag(nimble_mcmc)
+```
+
+## RTMB
+
+In RTMB the latent states $T_2, \ldots, T_N$ are random effects. The
+positive parameters are fitted on the log scale, so that they are
+unconstrained. (`tmbstan` can also handle bounded parameters through its
+`lower` and `upper` arguments, one value per fixed parameter; it fills in
+unbounded limits for the random effects itself. Bounding only some of the
+fixed parameters means padding those vectors with `-Inf` and `Inf`, which is
+a little fussy, but would work.)
+
+RTMB objective functions are defined in terms of the *negative*
+log-likelihood (or negative log posterior density), in line with the
+convention for maximum likelihood estimation, where the objective is
+minimized; `tmbstan` respects this convention too, sampling from the density
+proportional to $\exp(-\text{objective})$. The function below returns the
+negative log posterior density of the *log-scale* parameters, so it needs the
+Jacobian of the transformation. For the log-normal priors this is free: if
+$\log r \sim \text{Normal}(\mu_r, s_r)$ then
+$r \sim \text{LogNormal}(\mu_r, s_r)$. For the
+half-Normal priors on $\sigma$ we add $\log \sigma$ (the log Jacobian of
+$\sigma = e^{\log \sigma}$) to the log prior density.
+
+```{r rtmb-model}
+nlpost <- function(pars) {
+  getAll(pars)
+  r <- exp(log_r); K <- exp(log_K); n0 <- exp(log_n0)
+  sd_obs <- exp(log_sd_obs); sd_proc <- exp(log_sd_proc)
+  tt <- c(n0, tlat)               ## full state vector T_1 ... T_N
+  tprev <- tt[-N]
+  v <- tprev + r*tprev*(1 - tprev/K)
+  nll <- -sum(dnorm(tlat, v, sd_proc, log = TRUE)) -
+          sum(dnorm(o, tt, sd_obs, log = TRUE))
+  lp <- with(prior_pars,
+             dnorm(log_r, mu_r, sd_r, log = TRUE) +
+             dnorm(log_K, mu_K, sd_K, log = TRUE) +
+             dnorm(log_n0, mu_n0, sd_n0, log = TRUE) +
+             ## half-Normal density (factor 2) plus log Jacobian
+             log(2) + dnorm(sd_obs, 0, sd_sigma, log = TRUE) + log_sd_obs +
+             log(2) + dnorm(sd_proc, 0, sd_sigma, log = TRUE) + log_sd_proc)
+  ## natural-scale parameters, for post-processing the posterior draws
+  sigma.obs <- sd_obs; sigma.proc <- sd_proc
+  REPORT(r); REPORT(K); REPORT(n0); REPORT(sigma.obs); REPORT(sigma.proc)
+  nll - lp
+}
+rtmb_pars <- with(make_inits(1),
+                  list(log_r = log(r), log_K = log(K), log_n0 = log(n0),
+                       log_sd_obs = log(sigma.obs), log_sd_proc = log(sigma.proc),
+                       tlat = o[-1]))
+## built here rather than in the (cached) fitting chunk: the object holds a
+## pointer to compiled code that doesn't survive knitr's cache, and we need
+## obj_bayes$report() later
+obj_bayes <- MakeADFun(nlpost, rtmb_pars, random = "tlat", silent = TRUE)
+```
+
+### tmbstan
+
+`tmbstan` samples all parameters, including the latent states, with Stan's
+NUTS sampler (`laplace = FALSE`, the default).
+
+```{r tmbstan-fit}
+#| results: hide
+#| cache: true
+#| cache.extra: !expr rlang::hash(list(o, prior_pars, deparse(nlpost), deparse(make_inits)))
+## at most 4 workers, leaving at least one core free
+n_cores <- min(nchains, max(1, parallel::detectCores() - 1, na.rm = TRUE))
+tmbstan_inits <- lapply(1:nchains, function(i) {
+  with(make_inits(i),
+       list(log_r = log(r), log_K = log(K), log_n0 = log(n0),
+            log_sd_obs = log(sigma.obs), log_sd_proc = log(sigma.proc),
+            tlat = o[-1]))
+})
+tmbstan_time <- system.time(
+  tmbstan_fit <- tmbstan(obj_bayes, chains = nchains, iter = 2000,
+                         init = tmbstan_inits, cores = n_cores,
+                         seed = 20261127)
+)
+```
+
+```{r tmbstan-summary}
+log_pars <- c("log_r", "log_K", "log_n0", "log_sd_obs", "log_sd_proc")
+print(tmbstan_fit, pars = log_pars)
+rstan::get_num_divergent(tmbstan_fit)
+```
+
+### tmbstan with total variance and variance fraction
+
+The posteriors for $\sigma_{\text{obs}}$ and $\sigma_{\text{proc}}$ mix
+relatively slowly with `tmbstan`. The data constrain the total noise much
+better than its split between process and observation error, so the two SDs
+lie along a curved ridge in the posterior (correlation of about $-0.66$
+between $\log \sigma_{\text{obs}}$ and $\log \sigma_{\text{proc}}$).
+Here we reparameterize in terms of the total variance
+$V = \sigma^2_{\text{obs}} + \sigma^2_{\text{proc}}$ and the fraction of it
+due to process error, $p = \sigma^2_{\text{proc}}/V$, with priors
+
+$$
+\begin{aligned}
+V &\sim \text{LogNormal}(0, 2) \\
+p &\sim \text{LogitNormal}(0, 2)
+\end{aligned}
+$$
+
+(so these priors differ from the half-Normal priors on the SDs used above).
+We sample $\log V$ and $\text{logit}\, p$, which are unbounded. No Jacobian
+correction is needed: a Normal density on $\log V$ *is* the log-normal prior
+on $V$, and a Normal density on $\text{logit}\, p$ *is* the logit-normal
+prior on $p$, both expressed on the scale being sampled.
+
+```{r rtmb-vp-model}
+vp_prior <- list(mu_logV = 0, sd_logV = 2, mu_logitp = 0, sd_logitp = 2)
+nlpost_vp <- function(pars) {
+  getAll(pars)
+  r <- exp(log_r); K <- exp(log_K); n0 <- exp(log_n0)
+  V <- exp(log_V); p <- plogis(logit_p)
+  sd_proc <- sqrt(V * p); sd_obs <- sqrt(V * (1 - p))
+  tt <- c(n0, tlat)
+  tprev <- tt[-N]
+  v <- tprev + r*tprev*(1 - tprev/K)
+  nll <- -sum(dnorm(tlat, v, sd_proc, log = TRUE)) -
+          sum(dnorm(o, tt, sd_obs, log = TRUE))
+  lp <- with(prior_pars,
+             dnorm(log_r, mu_r, sd_r, log = TRUE) +
+             dnorm(log_K, mu_K, sd_K, log = TRUE) +
+             dnorm(log_n0, mu_n0, sd_n0, log = TRUE)) +
+    with(vp_prior,
+         dnorm(log_V, mu_logV, sd_logV, log = TRUE) +
+         dnorm(logit_p, mu_logitp, sd_logitp, log = TRUE))
+  sigma.obs <- sd_obs; sigma.proc <- sd_proc
+  REPORT(r); REPORT(K); REPORT(n0); REPORT(sigma.obs); REPORT(sigma.proc)
+  nll - lp
+}
+vp_inits <- lapply(1:nchains, function(i) {
+  with(make_inits(i), {
+    V <- sigma.obs^2 + sigma.proc^2
+    list(log_r = log(r), log_K = log(K), log_n0 = log(n0),
+         log_V = log(V), logit_p = qlogis(sigma.proc^2 / V), tlat = o[-1])
+  })
+})
+obj_vp <- MakeADFun(nlpost_vp, vp_inits[[1]], random = "tlat", silent = TRUE)
+```
+
+```{r tmbstan-vp-fit}
+#| results: hide
+#| cache: true
+#| cache.extra: !expr rlang::hash(list(o, prior_pars, vp_prior, deparse(nlpost_vp), vp_inits))
+tmbstan_vp_time <- system.time(
+  tmbstan_vp_fit <- tmbstan(obj_vp, chains = nchains, iter = 2000,
+                            init = vp_inits, cores = n_cores,
+                            seed = 20261127)
+)
+```
+
+```{r tmbstan-vp-summary}
+vp_pars <- c("log_r", "log_K", "log_n0", "log_V", "logit_p")
+print(tmbstan_vp_fit, pars = vp_pars)
+rstan::get_num_divergent(tmbstan_vp_fit)
+```
+
+The diagnostics below show that the effective sample sizes for the two SDs
+roughly double. We could use the same parameterization in JAGS and NIMBLE,
+which might improve the mixing of their samplers further. In practice we
+probably wouldn't bother, since their slice samplers already mix well with
+the original parameterization.
+
+## Prior predictive simulation
+
+NIMBLE makes prior predictive simulation simple: if we build the model
+without data, `simulate()` draws the parameters from their priors and then
+the latent states and observations, working down the model graph. We build a
+separate model here (the one in the NIMBLE section includes the data), using
+the same model code, priors, and hyperparameters as the JAGS and NIMBLE fits.
+
+```{r prior-pred-sim}
+#| results: hide
+#| cache: true
+#| cache.extra: !expr rlang::hash(list(N, prior_pars, deparse(nimble_code)))
+prior_model <- nimbleModel(nimble_code,
+                           constants = c(list(N = N), prior_pars))
+c_prior_model <- compileNimble(prior_model)
+set.seed(20261128)
+nsim <- 100
+prior_sims <- replicate(nsim, {
+  c_prior_model$simulate()
+  c_prior_model$o
+})
+```
+
+```{r prior-pred-plot}
+#| fig-height: 4
+prior_df <- data.frame(time = rep(seq_len(N), nsim),
+                       sim = rep(seq_len(nsim), each = N),
+                       o = c(prior_sims))
+n_diverge <- sum(apply(prior_sims, 2, function(x) any(!is.finite(x))))
+n_big <- sum(apply(prior_sims, 2, function(x) any(abs(x) > 100)))
+ylims <- c(-10, 50)
+p_traj <- ggplot(prior_df, aes(time, o, group = sim)) +
+  geom_line(alpha = 0.3) +
+  coord_cartesian(ylim = ylims) +
+  labs(y = "simulated observations")
+## marginal density of all simulated values, clamped to [0, 50]
+clamped <- data.frame(o = pmin(pmax(c(prior_sims), 0), 50)) |>
+  filter(!is.na(o))
+p_marg <- ggplot(clamped, aes(y = o)) +
+  geom_density(bounds = c(0, 50), fill = "grey60", colour = NA) +
+  coord_cartesian(ylim = ylims) +
+  labs(x = "density", y = NULL) +
+  theme(axis.text.y = element_blank(), axis.ticks.y = element_blank())
+patchwork::wrap_plots(p_traj, p_marg, widths = c(4, 1))
+```
+
+The trajectory plot is clipped to $-10 \le O \le 50$. The marginal density
+on the right pools all simulated observations, with values outside $[0, 50]$
+set to the nearest bound. In `r n_big` of the `r nsim`
+simulations the observations exceed 100 in absolute value at some point, and
+in `r n_diverge` of them they diverge to $-\infty$: once process noise pushes
+a state below zero, the logistic step
+$T + rT(1-T/K)$ makes it ever more negative.
+
+Here we will ignore these problems and move on to estimation. In this example
+the data are strongly informative (compare the narrow posteriors for $K$ below
+with its prior), so the poor prior predictive distribution is not a
+practical problem; in general, though, it would be a bad idea to skip this step.
+The simplest fix would be to model log density instead, as in the
+Gompertz or Ricker models [@DennisTaper1994], which makes negative population
+densities impossible. The upper tail of unrealistically large values comes from the
+upper tail of the prior on $K$, whose central 95% interval extends to about
+$K = `r round(qlnorm(0.975, prior_pars$mu_K, prior_pars$sd_K))`$; this prior
+should probably be tightened. We could diagnose these problems further by
+drawing pairs plots of the parameters with the "bad" trajectories
+highlighted, to see which parameter ranges cause trouble. If we keep the
+dynamics on the natural (rather than the log) scale, an alternative to
+tightening the priors would be to add auxiliary priors on the observations,
+for example to keep densities positive, although this raises some technical
+challenges.
+
+## Diagnostics with a common front-end
+
+The `posterior` package converts `mcmc.list` objects (from JAGS via
+`as.mcmc()`, and from NIMBLE) and `stanfit` objects (from `tmbstan`) to a
+common `draws` format. (It does not accept the `rjags` object that `jags()`
+returns.) `summarise_draws()` then gives the same diagnostics for every
+method: the rank-normalized $\hat R$ and the bulk and tail effective sample
+sizes of @Vehtari+2021. `bayesplot` plots accept the same objects.
+
+`tmbstan` samples the log-scale (or logit-scale) parameters. To get the
+natural-scale parameters we evaluate the objective function's `REPORT()`
+values at each posterior draw with `obj$report()`, so the back-transformations
+are written only once, in the model. The draw columns are in the same order
+as the parameter vector that `obj$report()` expects, apart from Stan's extra
+`lp__` column, which we drop.
+
+```{r report-draws}
+report_draws <- function(fit, obj) {
+  d <- as_draws_df(fit)
+  m <- as_draws_matrix(subset_draws(d, variable = setdiff(variables(d), "lp__")))
+  rep <- t(apply(m, 1, function(x) unlist(obj$report(x))))
+  as_draws_df(cbind(as.data.frame(rep),
+                    .chain = d$.chain, .iteration = d$.iteration))
+}
+```
+
+@Vehtari+2021 recommend running at least four chains and "only using the
+sample if $\hat R < 1.01$" (p. 671). They also "recommend requiring that the
+rank-normalized ESS is greater than 400, a number we chose based on practical
+experience and simulations ... as typically sufficient to get a stable
+estimate of the Monte Carlo standard error" (p. 672); their examples apply
+this threshold to both bulk and tail ESS. They present these targets as
+first-level checks, which "should be adapted as necessary for the given
+application, and ultimately domain expertise should be used to check that
+Monte Carlo standard errors (MCSE) for all quantities of interest are small
+enough" (p. 671).
+
+```{r draws}
+draws_list <- list(
+  JAGS = as_draws_array(jags_mcmc) |> subset_draws(variable = params),
+  NIMBLE = as_draws_array(nimble_mcmc) |> subset_draws(variable = params),
+  tmbstan = report_draws(tmbstan_fit, obj_bayes) |>
+    subset_draws(variable = params) |> as_draws_array(),
+  `tmbstan (V, p)` = report_draws(tmbstan_vp_fit, obj_vp) |>
+    subset_draws(variable = params) |> as_draws_array())
+diag_tab <- lapply(draws_list, summarise_draws,
+                   "rhat", "ess_bulk", "ess_tail") |>
+  bind_rows(.id = "method") |>
+  arrange(factor(variable, levels = params), method)
+## ESS below 400 (Vehtari et al.'s minimum) in red
+flag_ess <- function(x) {
+  ifelse(x < 400, sprintf('<span style="color: red;">%.0f</span>', x),
+         sprintf("%.0f", x))
+}
+diag_tab |>
+  mutate(rhat = sprintf("%.3f", rhat),
+         across(c(ess_bulk, ess_tail), flag_ess)) |>
+  knitr::kable(align = "llrrr")
+```
+
+Effective sample sizes below 400, the minimum recommended by
+@Vehtari+2021, are shown in red.
+
+JAGS and NIMBLE each saved 6000 draws (4 chains $\times$ 1500), each
+`tmbstan` fit 4000 (4 chains $\times$ 1000).
+
+```{r traceplots}
+#| fig-height: 8
+#| fig-width: 9
+## mcmc_trace() has no alpha argument, so plot its data directly
+trace_df <- lapply(draws_list, mcmc_trace_data) |>
+  bind_rows(.id = "method") |>
+  mutate(method = factor(method, levels = names(draws_list)))
+ggplot(trace_df, aes(iteration, value, colour = chain)) +
+  geom_line(alpha = 0.5, linewidth = 0.3) +
+  facet_grid(parameter ~ method, scales = "free", switch = "y") +
+  scale_colour_manual(values = okabe_ito[1:nchains]) +
+  guides(colour = guide_legend(override.aes = list(alpha = 1, linewidth = 1))) +
+  scale_x_continuous(n.breaks = 3) +
+  labs(x = "iteration (after burn-in and thinning)", y = "") +
+  theme(strip.placement = "outside")
+```
+
+## Comparison
+
+We report variances ($\sigma^2$) for comparison with the book. Remember
+that "tmbstan (V, p)" uses different priors for the variances.
+
+```{r combine}
+all_draws <- lapply(draws_list, function(d) {
+  as.data.frame(as_draws_df(d)) |>
+    transmute(r, K, n0, var_proc = sigma.proc^2, var_obs = sigma.obs^2)
+}) |>
+  bind_rows(.id = "method") |>
+  pivot_longer(-method, names_to = "param")
+param_levels <- names(true_vals)
+all_draws$param <- factor(all_draws$param, levels = param_levels)
+```
+
+```{r dotwhisker}
+#| fig-height: 2.5
+#| fig-width: 9
+true_df <- data.frame(param = factor(names(true_vals), levels = param_levels),
+                      value = true_vals)
+post_sum <- all_draws |>
+  group_by(param, method) |>
+  summarise(median = median(value),
+            lwr95 = quantile(value, 0.025), upr95 = quantile(value, 0.975),
+            lwr50 = quantile(value, 0.25), upr50 = quantile(value, 0.75),
+            .groups = "drop") |>
+  mutate(method = factor(method, levels = rev(names(draws_list))))
+ggplot(post_sum, aes(y = method, colour = method)) +
+  geom_vline(data = true_df, aes(xintercept = value), linetype = 2) +
+  geom_linerange(aes(xmin = lwr95, xmax = upr95)) +
+  geom_linerange(aes(xmin = lwr50, xmax = upr50), linewidth = 1.5) +
+  geom_point(aes(x = median), size = 2.5) +
+  scale_colour_manual(values = okabe_ito[seq_along(draws_list)],
+                      breaks = names(draws_list)) +
+  facet_wrap(~param, scales = "free_x", nrow = 1) +
+  labs(x = "", y = "",
+       caption = "points: posterior medians; thick/thin lines: 50%/95% intervals; dashed: true values") +
+  theme_bw(base_size = 14) +
+  theme(legend.position = "none",
+        plot.caption = element_text(size = 10))
+```
+
+```{r timing}
+knitr::kable(data.frame(method = c("JAGS", "NIMBLE (incl. compilation)",
+                                   "tmbstan", "tmbstan (V, p)"),
+                        seconds = c(jags_time["elapsed"], nimble_time["elapsed"],
+                                    tmbstan_time["elapsed"],
+                                    tmbstan_vp_time["elapsed"])),
+             digits = 1)
+```
+
+```{r plot-posteriors}
+#| fig-height: 5
+#| fig-width: 8
+ggplot(all_draws, aes(value, colour = method)) +
+  geom_density() +
+  geom_vline(data = true_df, aes(xintercept = value), linetype = 2) +
+  facet_wrap(~param, scales = "free") +
+  labs(x = "", caption = "dashed: true value")
+```
+
+```{r restore}
+options(opts)
+```
+
+## References
+
+::: {#refs}
+:::
