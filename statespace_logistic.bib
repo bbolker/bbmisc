@@ -1,6 +1,6 @@
 @article{DennisTaper1994,
   author  = {Dennis, Brian and Taper, Mark L.},
-  title   = {Density Dependence in Time Series Observations of Natural Populations: Estimation and Testing},
+  title   = {Density dependence in time series observations of natural populations: {E}stimation and testing},
   journal = {Ecological Monographs},
   year    = {1994},
   volume  = {64},
@@ -11,11 +11,66 @@
 
 @article{Vehtari+2021,
   author  = {Vehtari, Aki and Gelman, Andrew and Simpson, Daniel and Carpenter, Bob and B{\"u}rkner, Paul-Christian},
-  title   = {Rank-Normalization, Folding, and Localization: An Improved {$\widehat{R}$} for Assessing Convergence of {MCMC} (with Discussion)},
+  title   = {Rank-normalization, folding, and localization: {A}n improved {$\widehat{R}$} for assessing convergence of {MCMC} (with discussion)},
   journal = {Bayesian Analysis},
   year    = {2021},
   volume  = {16},
   number  = {2},
   pages   = {667--718},
   doi     = {10.1214/20-BA1221}
+}
+
+@misc{carpenterComputationalStatisticalIssues2017,
+  title = {Computational and statistical issues with uniform interval priors},
+  author = {Carpenter, Bob},
+  year = 2017,
+  month = nov,
+  journal = {Statistical Modeling, Causal Inference, and Social Science},
+  urldate = {2018-05-15},
+  abstract = {There are two anti-patterns* for prior specification in Stan programs that can be sourced directly to idioms developed for BUGS. One is the diffuse gamma priors that Andrew's already written about at length. The second is interval-based priors. Which brings us to today's post. Interval priors An interval prior is something like this in Stan \dots},
+  howpublished = {http://andrewgelman.com/2017/11/28/computational-statistical-issues-uniform-interval-priors/},
+  langid = {american},
+  file = {/home/bolker/Documents/zotero_new/storage/UB6BV69E/computational-statistical-issues-uniform-interval-priors.html}
+}
+
+@article{gelmanPriorDistributionsVariance2006a,
+  title = {Prior distributions for variance parameters in hierarchical models (comment on article by {Browne} and {Draper})},
+  author = {Gelman, Andrew},
+  year = 2006,
+  journal = {Bayesian Analysis},
+  volume = {1},
+  number = {3},
+  pages = {515--534},
+  doi = {10.1214/06-BA117A},
+  abstract = {Various noninformative prior distributions have been suggested for scale parameters in hierarchical models. We construct a new folded-noncentral-t family of conditionally conjugate priors for hierarchical standard deviation parameters, and then consider noninformative and weakly informative priors in this family. We use an example to illustrate serious problems with the inverse-gamma family of ``noninformative'' prior distributions. We suggest instead to use a uniform prior on the hierarchical standard deviation, using the half-t family when the number of groups is small and in other settings where a weakly informative prior is desired. We also illustrate the use of the half-t family for hierarchical modeling of multiple variance parameters such as arise in the analysis of variance. Keywords: Bayesian inference, conditional conjugacy, folded-noncentral-t distribution, half-t distribution, hierarchical model, multilevel model, noninformative prior distribution, weakly informative prior distribution}
+}
+
+@article{modrakSimulationBasedCalibrationChecking2025,
+  title = {Simulation-based calibration checking for {Bayesian} computation: {T}he choice of test quantities shapes sensitivity},
+  shorttitle = {Simulation-based calibration checking for {Bayesian} computation},
+  author = {Modr{\'a}k, Martin and Moon, Angie H. and Kim, Shinyoung and B{\"u}rkner, Paul and Huurre, Niko and Faltejskov{\'a}, Kate{\v r}ina and Gelman, Andrew and Vehtari, Aki},
+  year = 2025,
+  month = jun,
+  journal = {Bayesian Analysis},
+  volume = {20},
+  number = {2},
+  pages = {461--488},
+  issn = {1936-0975},
+  doi = {10.1214/23-ba1404},
+  urldate = {2025-11-23},
+  abstract = {Simulation-based calibration checking (SBC) is a practical method to validate computationally-derived posterior distributions or their approximations. In this paper, we introduce a new variant of SBC to alleviate several known problems. Our variant allows the user to in principle detect any possible issue with the posterior, while previously reported implementations could never detect large classes of problems including when the posterior is equal to the prior. This is made possible by including additional data-dependent test quantities when running SBC. We argue and demonstrate that the joint likelihood of the data is an especially useful test quantity. Some other types of test quantities and their theoretical and practical benefits are also investigated. We provide theoretical analysis of SBC, thereby providing a more complete understanding of the underlying statistical mechanisms. We also bring attention to a relatively common mistake in the literature and clarify the difference between SBC and checks based on the data-averaged posterior. We support our recommendations with numerical case studies on a multivariate normal example and a case study in implementing an ordered simplex data type for use with Hamiltonian Monte Carlo. The SBC variant introduced in this paper is implemented in the SBC R package.},
+  pmcid = {PMC12490788},
+  pmid = {41049725},
+  note = {https://pmc.ncbi.nlm.nih.gov/articles/PMC12490788/}
+}
+
+@article{papaspiliopoulosGeneralFrameworkParametrization2007,
+  title   = {A general framework for the parametrization of hierarchical models},
+  author  = {Papaspiliopoulos, Omiros and Roberts, Gareth O. and Sk{\"o}ld, Martin},
+  year    = {2007},
+  journal = {Statistical Science},
+  volume  = {22},
+  number  = {1},
+  pages   = {59--73},
+  doi     = {10.1214/088342307000000014}
 }
