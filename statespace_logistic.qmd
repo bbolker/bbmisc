@@ -23,6 +23,8 @@ Claude wrote the code and some of the text.
 
 I tried to keep this short and simple, but kept going down rabbit holes. One general point is that even 'simple' state-space models can present a variety of interesting and/or frustrating complications ... (I would say "Bayesian models", but frequentist analogues such as [particle filtering](https://kingaa.github.io/pomp/) come with their own cans of worms). Feel free to skip the footnotes!
 
+**tl;dr** JAGS works well out of the box for this problem; if you just want something that will work that's as close as possible to the example in the book, stop after that section. The rest of the document explores other platforms and compares the results.
+
 I used a different set of priors from those in the book; back then I didn't know better than to [use uniform priors](http://andrewgelman.com/2017/11/28/computational-statistical-issues-uniform-interval-priors/), or 'uninformative' $\textrm{Gamma}(\epsilon, \epsilon)$ priors for variances [@gelmanPriorDistributionsVariance2006a] ...
 
 I've switched to
@@ -158,12 +160,21 @@ t_init <- c(NA, o[-1])
 
 ### JAGS (R2jags)
 
+```{r write-model}
+## stripped-down version of R2WinBUGS::write.model()
+write.model <- function (model, con = "model.bug")  {
+  model.text <- paste("model", as.character(model)) |>
+    gsub(pattern = "%_%", "", replacement = model.text)
+    writeLines(model.text, con = con)
+}
+```
+
 `R2jags::jags()` accepts the model as an R function, which it writes to a
-temporary BUGS file with `R2WinBUGS::write.model()`[^from-file]. JAGS's truncation syntax 
+temporary BUGS file with a convenience function copied from the `R2WinBUGS` package[^from-file]. JAGS's truncation syntax 
 `dnorm(...) T(0,)` isn't valid R, so we join the two parts with the dummy
 operator `%_%`, which `write.model()` removes.
 
-[^from-file]: Writing the model as a pseudo R function keeps the code self-contained (unlike reading the model from an external file) and gets syntax highlighting (unlike including the model inline as a character string). 
+[^from-file]: Writing the model as a pseudo R function keeps the code self-contained (unlike reading the model from an external file) and gets syntax highlighting (unlike including the model inline as a character string). We use 
 
 ```{r jags-model}
 jags_model <- function() {
@@ -202,6 +213,8 @@ jags_time <- system.time(
 jags_fit$BUGSoutput$summary[, c("mean", "2.5%", "50%", "97.5%", "Rhat", "n.eff")]
 jags_mcmc <- as.mcmc(jags_fit)
 ```
+
+**You can stop here if you like.**
 
 ### NIMBLE
 
@@ -499,7 +512,7 @@ the data are strongly informative (compare the narrow posteriors for $K$ below
 with its prior), so the poor prior predictive distribution is not a
 practical problem; in general, though, it would be a bad idea to skip this step.
 The simplest fix would be to model log density instead, as in the
-*Ricker model* [@DennisTaper1994], which makes negative population
+*Gompertz model* [@DennisTaper1994], which makes negative population
 densities impossible. The upper tail of unrealistically large values comes from the upper tail of the prior on $K$, whose central 95% interval extends to about
 $K = `r round(qlnorm(0.975, prior_pars$mu_K, prior_pars$sd_K))`$; this prior
 should probably be tightened. We could diagnose these problems further by
@@ -595,7 +608,7 @@ ggplot(trace_df, aes(iteration, value, colour = chain)) +
 ### Comparison
 
 We report variances ($\sigma^2$) for comparison with the book. Remember
-that "tmbstan (V, p)" uses different priors for the variances.
+that "tmbstan (V, p)" uses different priors for the variances (although it hardly matters in this example, because the data are strongly informative).
 
 ```{r combine}
 all_draws <- lapply(draws_list, function(d) {
