@@ -174,7 +174,7 @@ temporary BUGS file with a convenience function copied from the `R2WinBUGS` pack
 `dnorm(...) T(0,)` isn't valid R, so we join the two parts with the dummy
 operator `%_%`, which `write.model()` removes.
 
-[^from-file]: Writing the model as a pseudo R function keeps the code self-contained (unlike reading the model from an external file) and gets syntax highlighting (unlike including the model inline as a character string). We use 
+[^from-file]: Writing the model as a pseudo R function keeps the code self-contained (unlike reading the model from an external file) and gets syntax highlighting (unlike including the model inline as a character string).
 
 ```{r jags-model}
 jags_model <- function() {
