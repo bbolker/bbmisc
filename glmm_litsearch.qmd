@@ -1,0 +1,213 @@
+---
+title: "Which GLMMs do people fit? Literature and code-search counts"
+author: "Ben Bolker"
+date: today
+format:
+  html:
+    embed-resources: true
+    code-fold: true
+    toc: true
+params:
+  refresh: false
+---
+
+Updates the "most GLMs are logistic" Google Scholar scrape (`sscrape()` in
+`mm_workshops/notes/glm_basic.rmd`) for **GLMMs**, cross-classified by
+
+- response family: logistic (Bernoulli), binomial with N>1, Poisson, negative binomial, Gamma, Tweedie, inverse Gaussian;
+- software: any, lme4, glmmTMB;
+- source: OpenAlex (title/abstract; full text), Europe PMC (abstract; full text), GitHub code search (R files).
+
+Google and Google Scholar are not included (no usable API; scripted queries are against their terms of service).
+
+```{r setup, message = FALSE}
+source("glmm_litsearch_funs.R")
+source("graphics_utils.R")
+theme_set(theme_bw())
+zmargin <- theme(panel.spacing = grid::unit(0, "pt"))
+sw_cols <- c(any = "grey40", lme4 = okabe_ito[[1]], glmmTMB = okabe_ito[[2]])
+counts_file <- "glmm_litsearch_counts.csv"
+years_file <- "glmm_litsearch_years.csv"
+```
+
+```{r fetch, message = FALSE}
+## queries only the rows that aren't cached yet (or everything, with -P refresh:true)
+update_counts(counts_file, years_file, refresh = params$refresh)
+dd_all <- read_counts(counts_file)
+## the stricter queries for rare families are compared separately, below
+dd <- filter(dd_all, !is_strict(family)) |> droplevels()
+```
+
+Counts were retrieved on `r paste(unique(format(dd$date)), collapse = ", ")`.
+
+## Caveats
+
+- Counts are comparable *within* a source, not across sources.
+- Literature queries require a GLMM term, `r glmm_term`, plus a family term and (for lme4/glmmTMB) a software term; see the [query appendix](#queries). A paper can match several families.
+- Abstracts rarely name software or even the response distribution, so the title/abstract counts are small; full-text searches catch methods sections but only cover a subset of papers (OpenAlex: works with indexed full text; Europe PMC: mostly open-access life-sciences papers).
+- "binomial (N>1)" is a weak proxy (binomial, not negative binomial, plus "proportion"/"out of"/"number of successes"); on GitHub it is `binomial` + `cbind`, and logistic is `binomial` without `cbind`, which misses binomial fits that use `weights =`.
+- GitHub counts are *files* (not repositories) in which all the tokens appear somewhere, not necessarily in the same model call. Tweedie is not available in lme4, and inverse Gaussian is not available in glmmTMB. GitHub's "any" category is omitted.
+- The broad Gamma, Tweedie and inverse Gaussian queries pick up unrelated uses of the names (Gamma diversity, Tweedie's formula, inverse Gaussian first-passage times, mentions in lists of families); see [stricter queries](#strict).
+- GitHub's lme4 negative binomial count is for `glmer.nb`; `glmer` `Gamma` matches any file containing `gamma`, as search is case-insensitive.
+
+## Counts
+
+```{r dotplot, fig.width = 10, fig.height = 7, warning = FALSE}
+fam_order <- dd |>
+    filter(software == "any", source == "OpenAlex (full text)") |>
+    arrange(count) |> pull(family) |> as.character()
+dd <- mutate(dd, family = factor(family, levels = fam_order))
+ggplot(filter(dd, count > 0), aes(count, family, colour = software)) +
+    geom_point(size = 3) +
+    facet_wrap(~source, scales = "free_x", ncol = 2) +
+    scale_x_log10(breaks = scales::breaks_log(6),
+                  labels = scales::label_number(scale_cut = scales::cut_short_scale())) +
+    scale_colour_manual(values = sw_cols) +
+    labs(y = "", x = "hits (log scale)") +
+    zmargin
+```
+
+Zero counts are omitted from the plot (see the table).
+
+```{r table}
+dd |>
+    mutate(count = format(count, big.mark = ",", trim = TRUE)) |>
+    select(source, family, software, count) |>
+    pivot_wider(names_from = software, values_from = count) |>
+    arrange(source, desc(family)) |>
+    knitr::kable()
+```
+
+## Stricter queries for rare families {#strict}
+
+For Gamma, Tweedie and inverse Gaussian, the strict queries require the family name in
+a phrase tied to a model ("inverse Gaussian GLMM", "Gamma family", "Tweedie regression",
+"family = Gamma", ...; see the [query appendix](#queries)). Literature sources only.
+
+```{r strict, fig.width = 10, fig.height = 5, warning = FALSE}
+strict_cmp <- dd_all |>
+    filter(source != "GitHub (R code)",
+           sub(" (strict)", "", family, fixed = TRUE) %in% c("Gamma", "Tweedie", "inverse Gaussian")) |>
+    mutate(query_type = ifelse(is_strict(family), "strict", "broad"),
+           family = factor(sub(" (strict)", "", family, fixed = TRUE),
+                           levels = c("inverse Gaussian", "Tweedie", "Gamma")))
+ggplot(filter(strict_cmp, count > 0),
+       aes(count, family, colour = software, shape = query_type)) +
+    geom_point(size = 3) +
+    facet_wrap(~source, scales = "free_x", ncol = 2) +
+    scale_x_log10(breaks = scales::breaks_log(6),
+                  labels = scales::label_number(scale_cut = scales::cut_short_scale())) +
+    scale_colour_manual(values = sw_cols) +
+    scale_shape_manual(values = c(broad = 1, strict = 16)) +
+    labs(y = "", x = "hits (log scale)", shape = "query") +
+    zmargin
+```
+
+```{r strict_table}
+strict_cmp |>
+    select(source, family, software, query_type, count) |>
+    pivot_wider(names_from = query_type, values_from = count) |>
+    mutate(`strict/broad` = round(strict / broad, 2)) |>
+    arrange(source, family, software) |>
+    knitr::kable(format.args = list(big.mark = ","))
+```
+
+glmmTMB has no inverse Gaussian family, so the few strict inverse Gaussian hits that
+mention glmmTMB are papers that mention both without fitting that model.
+
+## Proportions
+
+Share of each family among the family hits, within each source and software
+(hits for different families can overlap, so this is a share of mentions).
+
+```{r propplot, fig.width = 10, fig.height = 7}
+props <- dd |>
+    group_by(source, software) |>
+    mutate(prop = count / sum(count, na.rm = TRUE)) |>
+    ungroup()
+ggplot(props, aes(prop, family, colour = software)) +
+    geom_point(size = 3, na.rm = TRUE) +
+    facet_wrap(~source, ncol = 2) +
+    scale_colour_manual(values = sw_cols) +
+    labs(y = "", x = "proportion of family hits") +
+    zmargin
+```
+
+lme4 and glmmTMB hits as a fraction of all hits for each family (literature sources only):
+
+```{r swshare, fig.width = 10, fig.height = 6}
+swshare <- dd |>
+    filter(source != "GitHub (R code)") |>
+    select(source, family, software, count) |>
+    pivot_wider(names_from = software, values_from = count) |>
+    pivot_longer(c(lme4, glmmTMB), names_to = "software", values_to = "count") |>
+    mutate(frac = ifelse(any > 0, count / any, NA),
+           software = factor(software, levels = c("lme4", "glmmTMB")))
+ggplot(swshare, aes(frac, family, colour = software)) +
+    geom_point(size = 3, na.rm = TRUE) +
+    facet_wrap(~source, ncol = 2) +
+    scale_colour_manual(values = sw_cols) +
+    labs(y = "", x = "fraction of family hits that also mention the package") +
+    zmargin
+```
+
+## Trends over time (OpenAlex)
+
+OpenAlex's coverage changes over time: in December 2026 its title/abstract search found
+about 50% more mixed-model papers dated 2026 than 2025, so raw counts mostly track
+coverage. The plots show shares instead, for 2000-2026 (2026 is incomplete).
+
+```{r years, fig.width = 10, fig.height = 5, message = FALSE, warning = FALSE}
+yy <- read_csv(years_file, show_col_types = FALSE) |>
+    filter(between(year, 2000, 2026), !is_strict(family)) |>
+    mutate(family = factor(family, levels = rev(fam_order)),
+           source = factor(source, levels = lit_sources))
+fam_share <- yy |>
+    filter(software == "any") |>
+    group_by(source, year) |>
+    mutate(prop = count / sum(count)) |>
+    ungroup()
+ggplot(fam_share, aes(year, prop, colour = family)) +
+    geom_line() +
+    facet_wrap(~source) +
+    scale_y_log10_base() +
+    scale_colour_manual(values = c(okabe_ito, "black")) +
+    labs(y = "share of family hits (log scale)", x = "") +
+    zmargin
+```
+
+Fraction of each family's hits that mention lme4 or glmmTMB, from full-text search
+(title/abstract counts that name a package are too small to show trends). Years with
+fewer than 50 hits for the family are omitted.
+
+```{r years_sw, fig.width = 10, fig.height = 6, message = FALSE}
+sw_year <- yy |>
+    filter(source == "OpenAlex (full text)") |>
+    select(family, software, year, count) |>
+    pivot_wider(names_from = software, values_from = count, values_fill = 0) |>
+    pivot_longer(c(lme4, glmmTMB), names_to = "software", values_to = "count") |>
+    filter(any >= 50) |>
+    mutate(frac = count / any,
+           software = factor(software, levels = c("lme4", "glmmTMB")))
+ggplot(sw_year, aes(year, frac, colour = software)) +
+    geom_line() +
+    facet_wrap(~family) +
+    scale_colour_manual(values = sw_cols) +
+    labs(y = "fraction of family hits mentioning package", x = "") +
+    zmargin
+```
+
+## Queries {#queries}
+
+```{r queries}
+make_design() |>
+    distinct(source, family, software, query) |>
+    mutate(source = ifelse(grepl("GitHub", source), "GitHub (language:R)", "literature")) |>
+    distinct() |>
+    arrange(source, family, software) |>
+    knitr::kable()
+```
+
+Europe PMC abstract queries wrap the query in `ABSTRACT:(...)`; OpenAlex uses the
+`title_and_abstract.search` and `fulltext.search` filters. GitHub queries separated by
+`;` are run separately and summed.
