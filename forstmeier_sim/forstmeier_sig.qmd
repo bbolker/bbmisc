@@ -4,6 +4,8 @@ author: "Ben Bolker"
 date: today
 bibliography: forstmeier.bib
 csl: harvard-cite-them-right.csl
+filters:
+  - citeauthor.lua
 format:
   html:
     embed-resources: true
@@ -24,14 +26,17 @@ In my experience teaching and doing statistical consulting it has been relativel
 
 So the question is: does selection on interactions (only) induce the same problems as selection on main effects? In particular, does dropping non-significant (or non-AIC-justified) interactions have the side effect of inducing overconfidence (type I errors, etc.) in the main effects?
 
-To answer this question, I ran simulations following @forstmeierCryptic2011's design, but considered the special case where only interactions are considered for elimination, retaining all of the main effects in the model no matter what.
-In addition, I explored how different multiple comparisons corrections, or looking at the estimate-wise rather than the experiment-wise error rate, might change the conclusions. (@forstmeierCryptic2011's do consider multiple comparisons corrections, but only the Bonferroni type.)
+To answer this question, I ran simulations following [@forstmeierCryptic2011]{.citeauthor}'s design, but considered the special case where only interactions are considered for elimination, retaining all of the main effects in the model no matter what.
+In addition, I explored how different multiple comparisons corrections, or looking at the estimate-wise rather than the experiment-wise error rate, might change the conclusions. ([@forstmeierCryptic2011]{.citeauthor} do consider multiple comparisons corrections, but only the Bonferroni type.)
 
 ### Replicating @forstmeierCryptic2011
 
 As a first step, I (conceptually) replicated Forstmeier and Schielzeth's results. They simulated completely null models (where the parameters of all main effects and interactions were set to zero), with one to six input variables, and optionally including two-way interactions (hence including up to ${6 \choose 2} + 6 + 1 = 22 parameters). They then fitted the models with and without stepwise simplification. They used base R's `step()` function, which sequentially drops the term that most decreases the AIC until dropping any of the remaining terms will increase the AIC. (This is typically the minimum-AIC model, but may not be because of the stepwise construction.) Finally, they computed the family-wise (or "experimentwise") error rate (FWER), i.e. the probability of making *any* type 1 errors.
 
+I departed slightly from [@forstmeierCryptic2011]{.citeauthor}'s design in
+
 ### Multiple comparisons corrections
+
 
 ### Limitation to interactions only
 
