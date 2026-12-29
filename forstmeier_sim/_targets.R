@@ -168,9 +168,15 @@ list(
 
   tar_target(forstmeier_sig_qmd_file, here::here("forstmeier_sim", "forstmeier_sig.qmd"),
              format = "file"),
+  tar_target(forstmeier_bib_file, here::here("forstmeier_sim", "forstmeier.bib"),
+             format = "file"),
+  tar_target(forstmeier_csl_file, here::here("forstmeier_sim", "harvard-cite-them-right.csl"),
+             format = "file"),
 
   tar_target(forstmeier_sig_html_file, {
     forstmeier_sig_qmd_file                ## dependency only
+    forstmeier_bib_file                    ## dependency only
+    forstmeier_csl_file                    ## dependency only
     fig1_png_file                          ## dependency only
     fig1_corrections_png_file              ## dependency only
     fig1_corrections_by_scenario_png_file  ## dependency only
