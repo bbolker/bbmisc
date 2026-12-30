@@ -18,14 +18,14 @@ source(here::here("forstmeier_sim", "R", "graphics_utils.R"))
 scenario_labels <- c(
   unselected = "Unselected",
   step = "Selected\n(all)",
-  step_restricted = "Selected\n(interax only)"
+  step_restricted = "Selected\n(interactions only)"
 )
 
 criterion_labels <- c(
   raw = "Uncorrected",
   dunnsidak = "Dunn–Šidák",
   holm = "Holm",
-  maxT = "Single-step max|T|",
+  maxT = "Single-step max-t",
   perparam = "Per-parameter"
 )
 
@@ -381,7 +381,7 @@ make_corrections_by_N_plot <- function(results_path, png_path) {
 }
 
 ## Paired differences between the two selection scenarios, "Selected
-## (all)" minus "Selected (interax only)", for the main-effects-only metrics
+## (all)" minus "Selected (interactions only)", for the main-effects-only metrics
 ## of make_corrections_by_scenario_minimal_mainonly_plot() (max-|T| with
 ## minimal/maximal k, and the per-parameter rate); with-interactions rows
 ## only. Both scenarios are fitted to the same simulated data set in each
@@ -428,7 +428,7 @@ make_main_effects_scenario_diff_plot <- function(results_path, png_path) {
     scale_linetype_manual(values = c(minimal = "22", maximal = "solid", none = "solid"), name = "multcomp k") +
     scale_shape_manual(values = c(minimal = 17, maximal = 16, none = 1), name = "multcomp k") +
     m_k_scale_x() +
-    ylab("Difference in type I error rate (main effects only)\nselected (all) − selected (interax only)") +
+    ylab("Difference in type I error rate (main effects only)\nselected (all) − selected (interactions only)") +
     zmargin
 
   ggsave(png_path, fig, width = 10, height = 4.5, dpi = 150)

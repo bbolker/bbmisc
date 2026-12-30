@@ -24,7 +24,7 @@ method_labels <- c(
   bonferroni = "(a) Bonferroni",
   dunnsidak = "(b) Dunn–Šidák",
   holm = "(c) Holm",
-  maxT = "(d) Single-step max|T|"
+  maxT = "(d) Single-step max-t"
 )
 
 ## corrections_results.rds screens three model-simplification scenarios;
@@ -101,7 +101,7 @@ experimentwise_plot <- function(data) {
 ggsave(here::here("forstmeier_sim", "output", "fig1_corrections.png"),
        experimentwise_plot(summ_sig), width = 10, height = 8, dpi = 150)
 
-two_panel_labels <- c("(a) Bonferroni", "(b) Single-step max|T|")
+two_panel_labels <- c("(a) Bonferroni", "(b) Single-step max-t")
 summ_sig_2panel <- summ_sig |>
   filter(method %in% method_labels[c("bonferroni", "maxT")]) |>
   mutate(method = factor(method, levels = method_labels[c("bonferroni", "maxT")],

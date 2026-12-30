@@ -57,7 +57,7 @@ predictors total), each of 5000 replicates:
    upper)`).
 3. Screens each of the three resulting models under four significance
    criteria: **uncorrected** (any p < 0.05), **Dunn-Sidak**, **Holm**, and
-   **single-step max-\|T\|** (a Tukey-HSD-style correction using the
+   **single-step max-$t$** (a Tukey-HSD-style correction using the
    model's actual multivariate-t null -- see `maxT_correction.R`); each
    yields both an experimentwise indicator (`sig_*`: is at least one term
    significant) and a per-parameter count (`n_sig_*`: how many terms are).
@@ -119,7 +119,7 @@ tracks the same breakdown restricted to just the m main-effect terms
   `step_interactions_only()`).
 - `R/simulate_corrections.R` -- `is_main_effect_term()`, `tidy_fit()`
   (shared tidy-and-filter helper), `compute_calibration()` (k, correlation
-  matrix, and max-\|T\| critical value for a given reference model and
+  matrix, and max-$t$ critical value for a given reference model and
   optional term subset) and `screen_criteria()` (applies a calibration to
   a fit's terms, optionally restricted to a subset, under all four
   criteria) as separate steps -- letting the same calibration be reused
@@ -154,11 +154,10 @@ tracks the same breakdown restricted to just the m main-effect terms
     facet_grid (rows = scenario, columns = N), colour = criterion.
   - `make_corrections_by_N_plot.R` -- rows = N, columns = criterion,
     colour = scenario.
-  - `make_corrections_by_scenario_minimal_plot.R` /
-    `make_corrections_by_scenario_minimal_mainonly_plot.R` -- just
-    single-step max-\|T\| and per-parameter (no patchwork needed), for the
-    all-effects and main-effects-only metrics respectively, sharing a
-    `make_minimal_scenario_plot()` body.
+  - `make_selection_plots.R` -- the two selection scenarios only: one
+    figure for single-step max-$t$ and one for the per-parameter rate
+    (rows = scenario, columns = N, colour = all estimates vs. main
+    effects only).
 
   All with-interactions cases only, all showing both the minimal and
   maximal calibration.
@@ -183,21 +182,18 @@ tracks the same breakdown restricted to just the m main-effect terms
 - `fig1.png` -- the paper's Fig. 1 layout (unselected vs. selected via
   unrestricted `step()`).
 - `fig1_corrections.png` -- uncorrected vs. Dunn-Sidak vs. Holm vs.
-  single-step max-\|T\|, unselected model only.
+  single-step max-$t$, unselected model only.
 - `fig1_corrections_by_scenario.png` -- all three scenarios crossed with
-  all five criteria (uncorrected, Dunn-Sidak, Holm, single-step max-\|T\|,
+  all five criteria (uncorrected, Dunn-Sidak, Holm, single-step max-$t$,
   per-parameter), uncorrected panel + other-criteria grid combined via
   `patchwork`, colour = N, linetype/shape = `multcomp_k`, with-interactions
   cases only.
 - `fig1_corrections_by_method.png` -- the same comparison as a single
   facet_grid (rows = scenario, columns = N), colour = criterion,
   linetype/shape = `multcomp_k`, with-interactions cases only.
-- `fig1_corrections_by_scenario_minimal.png` /
-  `fig1_corrections_by_scenario_minimal_mainonly.png` -- just single-step
-  max-\|T\| and per-parameter, no patchwork, for the all-effects and
-  main-effects-only metrics respectively; the latter's "Unselected" row
-  has no max-\|T\| line (that combination was never computed -- see
-  Simulation design).
+- `fig_maxT_selected.png` / `fig_perparam_selected.png` -- the two
+  selection scenarios only, for single-step max-$t$ (linetype/shape =
+  `multcomp_k`) and the per-parameter rate respectively.
 - `fig1_corrections_by_N.png` -- rows = N, columns = criterion, colour =
   scenario, linetype/shape = `multcomp_k`, with-interactions cases only.
 - `corrections_results.rds` -- the cached simulation output underlying all
@@ -233,7 +229,7 @@ tracks the same breakdown restricted to just the m main-effect terms
    correction. At the more extreme N=30/k=21 (df=8), this same mechanism
    is strong enough to show up clearly: Dunn-Sidak and Holm both swing
    noticeably conservative (down to ~0.03-0.04) at high m, while
-   single-step max-\|T\| -- which uses the replicate's own exact
+   single-step max-$t$ -- which uses the replicate's own exact
    correlation structure rather than an independence-based bound -- stays
    close to nominal throughout.
 
@@ -254,7 +250,7 @@ tracks the same breakdown restricted to just the m main-effect terms
    ("minimal" k) substantially undercorrects relative to calibrating on
    the pre-selection full model ("maximal" k, the paper's Fig. 3b
    approach).** At N=50, k=21 (selected-all scenario), minimal-k Dunn-
-   Sidak/Holm/max-\|T\| all still show ~0.31-0.32 type I error, while
+   Sidak/Holm/max-$t$ all still show ~0.31-0.32 type I error, while
    maximal-k brings them down to ~0.18-0.19 -- both well above nominal
    0.05, but maximal is roughly half the inflation of minimal. The gap
    between the two calibrations grows with N/k (see
@@ -267,8 +263,8 @@ tracks the same breakdown restricted to just the m main-effect terms
 5. **Testing only main effects helps, but doesn't fix the problem at low
    N relative to k.** Calibrating "correctly" for main effects alone uses
    k = m, the number of tests actually intended (see
-   `fig1_corrections_by_scenario_minimal_mainonly.png`). After
-   unrestricted `step()`, main-effects-only single-step max-\|T\| is
+   `fig_maxT_selected.png`). After
+   unrestricted `step()`, main-effects-only single-step max-$t$ is
    always at or below its "naive" (surviving-main-effects) calibration,
    and both are lower than the all-effects rates: at N=50, m=6, 0.14
    (correct) and 0.18 (naive) vs. 0.18 and 0.32 for all effects. At

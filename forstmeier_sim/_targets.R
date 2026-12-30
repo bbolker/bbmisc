@@ -104,30 +104,6 @@ list(
     here::here("forstmeier_sim", "output", "fig1_corrections_by_scenario.png")
   }, format = "file"),
 
-  tar_target(make_corrections_by_scenario_minimal_plot_script,
-             here::here("forstmeier_sim", "R", "make_corrections_by_scenario_minimal_plot.R"),
-             format = "file"),
-
-  tar_target(fig1_corrections_by_scenario_minimal_png_file, {
-    corrections_results_file                ## dependency only
-    plot_corrections_by_scenario_core_file  ## dependency only
-    graphics_utils_file                      ## dependency only
-    source(make_corrections_by_scenario_minimal_plot_script)
-    here::here("forstmeier_sim", "output", "fig1_corrections_by_scenario_minimal.png")
-  }, format = "file"),
-
-  tar_target(make_corrections_by_scenario_minimal_mainonly_plot_script,
-             here::here("forstmeier_sim", "R", "make_corrections_by_scenario_minimal_mainonly_plot.R"),
-             format = "file"),
-
-  tar_target(fig1_corrections_by_scenario_minimal_mainonly_png_file, {
-    corrections_results_file                ## dependency only
-    plot_corrections_by_scenario_core_file  ## dependency only
-    graphics_utils_file                      ## dependency only
-    source(make_corrections_by_scenario_minimal_mainonly_plot_script)
-    here::here("forstmeier_sim", "output", "fig1_corrections_by_scenario_minimal_mainonly.png")
-  }, format = "file"),
-
   tar_target(make_main_effects_scenario_diff_plot_script,
              here::here("forstmeier_sim", "R", "make_main_effects_scenario_diff_plot.R"),
              format = "file"),
@@ -164,6 +140,33 @@ list(
     here::here("forstmeier_sim", "output", "fig1_corrections_by_N.png")
   }, format = "file"),
 
+  ## -- correlations among the randomized two-level factors --
+
+  tar_target(compute_factor_correlations_script,
+             here::here("forstmeier_sim", "R", "compute_factor_correlations.R"),
+             format = "file"),
+
+  tar_target(factor_correlations_file, {
+    sim_functions_file  ## dependency only
+    source(compute_factor_correlations_script)
+    here::here("forstmeier_sim", "output", "factor_correlations.rds")
+  }, format = "file"),
+
+  ## -- selection scenarios only, faceted by N --
+
+  tar_target(make_selection_plots_script,
+             here::here("forstmeier_sim", "R", "make_selection_plots.R"),
+             format = "file"),
+
+  tar_target(selection_plots_png_file, {
+    corrections_results_file                ## dependency only
+    plot_corrections_by_scenario_core_file  ## dependency only
+    graphics_utils_file                      ## dependency only
+    source(make_selection_plots_script)
+    here::here("forstmeier_sim", "output",
+               c("fig_maxT_selected.png", "fig_perparam_selected.png"))
+  }, format = "file"),
+
   ## -- report: discusses and embeds the figures above --
 
   tar_target(forstmeier_sig_qmd_file, here::here("forstmeier_sim", "forstmeier_sig.qmd"),
@@ -184,11 +187,11 @@ list(
     fig1_png_file                          ## dependency only
     fig1_corrections_png_file              ## dependency only
     fig1_corrections_by_scenario_png_file  ## dependency only
-    fig1_corrections_by_scenario_minimal_png_file           ## dependency only
-    fig1_corrections_by_scenario_minimal_mainonly_png_file  ## dependency only
     fig1_mainonly_scenario_diff_png_file   ## dependency only
     fig1_corrections_by_method_png_file   ## dependency only
     fig1_corrections_by_N_png_file         ## dependency only
+    factor_correlations_file               ## dependency only
+    selection_plots_png_file               ## dependency only
     quarto::quarto_render(input = forstmeier_sig_qmd_file, quiet = TRUE)
     here::here("forstmeier_sim", "forstmeier_sig.html")
   }, format = "file")
