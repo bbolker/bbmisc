@@ -1,5 +1,5 @@
 ---
-title: "dropping interaction terms in regression"
+title: "Dangers of selecting on interaction terms in regression models"
 author: "Ben Bolker"
 date: today
 bibliography: forstmeier.bib
@@ -18,16 +18,17 @@ knitr::opts_chunk$set(echo = FALSE)
 
 ## Introduction
 
-Researchers have long wrestled with the problem of data-driven analysis. Most statistical theory assumes that models are chosen *a priori*, without reference to the goodness of fit of alternative models to a particular set of observed data. Nevertheless, much applied statistics, especially in past decades, has used the observed data to guide modeling choices, from whether to use parametric or rank-based nonparametric tests (e.g. @shamsudheenShouldWeTest2023) to which predictors to include in a model. While data-driven model selection may be adequate for analyses focused on prediction [@murtaugh2009a], it is widely acknowledged that data-driven model selection without some kind of correction or adjustment [e.g. @blanchetForwardSelectionExplanatory2008] leads to overoptimistic conclusions --- inflated $R^2$ values, downward biased standard errors of parameters, overly narrow confidence intervals, and inflated type\ I errors [@whittinghamWhyWeStill2006; @flomStoppingStepwiseWhy2007; @mundryStepwiseModelFitting2009; @smithStepAwayStepwise2018].
+Researchers have long wrestled with the problem of data-driven analysis. Most statistical theory assumes that models are chosen *a priori*, without reference to the goodness of fit of alternative models to a particular set of observed data. Nevertheless, many researchers use statistical workflows where the observed data guides modeling choices, from whether to use parametric or rank-based nonparametric tests (e.g. @shamsudheenShouldWeTest2023) to which predictors to include in a model. While data-driven model selection may be adequate for analyses focused on prediction [@murtaugh2009a], it is widely acknowledged that using data to select which predictors to include in a model without some kind of correction or adjustment [e.g. @blanchetForwardSelectionExplanatory2008] leads to overconfident inference --- inflated $R^2$ values, downward-biased standard errors of parameters, overly narrow confidence intervals, and inflated type\ I errors [e.g. @whittinghamWhyWeStill2006; @flomStoppingStepwiseWhy2007; @mundryStepwiseModelFitting2009; @smithStepAwayStepwise2018, among many others].
 
-In particular, @forstmeierCryptic2011 used linear regressions on null simulations (i.e., all effects equal to zero) to explore the effect of stepwise backward model selection on type I (false positive, experimentwise) error rates, estimated effect sizes and standard errors. Consistent with many studies before and since (see references above), they found that dropping terms considered unnecessary by AIC (qualitatively similar to a $p$-value-based approach) led to severe inflation of type I error rates, as high as 40% in some cases.
+In particular, @forstmeierCryptic2011 used linear regressions on null simulations (i.e., all effects equal to zero) to explore the effect of stepwise backward model selection on type I (false positive, experimentwise) error rates, estimated effect sizes and standard errors. Consistent with many studies before and since (see references above), they found that dropping terms considered unnecessary by AIC (qualitatively similar to a $p$-value-based approach) led to severe inflation of type I error rates, as high as 40% in some cases, along with underestimated standard errors and upwardly biased effect sizes.
 
-In my experience teaching and doing statistical consulting it has been relatively easy to convince students and researchers of the dangers of data-driven selection on main effects. However, esearchers are still tempted to do model selection on interaction terms only, while retaining all main effects in the model. They have several motivations and excuses: (1) there are potentially many interactions to consider (e.g. $n(n-1)/2$ pairwise interactions, or $2^n-(n+1)$ interactions of any order for a model with $n$ numeric or two-level-factor predictors), which can swamp the available data; (2) interactions are often nuisance parameters in the model, so they don't care about problematic inference about the interactions; (3) they may believe that main effects cannot be interpreted in the presence of interaction terms [@venablesExegesesLinearModels1998; @engqvistmistreatment2005]. (In fact, one *can* interpret main effects, conditional on a sensibly chosen baseline/zero value for the other effects involved in the interaction.) Furthermore, some sources explicitly recommend removing non-significant interaction terms [@engqvistmistreatment2005; also @crawleyStatisticsIntroductionUsing2014, although Crawley recommends removing non-significant main effects as well ...]
+In my experience teaching and doing statistical consulting it has been relatively easy to convince students and researchers of the dangers of data-driven selection on main effects. However, researchers are still tempted to do model selection on interaction terms only, while retaining all main effects in the model. They have several motivations and excuses: (1) there are potentially many interactions to consider (e.g. $n(n-1)/2$ pairwise interactions, or $2^n-(n+1)$ interactions of any order for a model with $n$ numeric or two-level-factor predictors), which can swamp the available data; (2) interactions are often nuisance parameters in the model, so they don't care about problematic inference about the interactions; (3) they may believe that main effects cannot be interpreted in the presence of interaction terms [@venablesExegesesLinearModels1998; @engqvistmistreatment2005]. (In fact, one *can* interpret main effects, conditional on a sensibly chosen baseline/zero value for the other effects involved in the interaction.) Furthermore, some sources explicitly recommend removing non-significant interaction terms [@engqvistmistreatment2005; also @crawleyStatisticsIntroductionUsing2014, although Crawley recommends removing non-significant main effects as well ...]
 
 So the question is: does selection on interactions (only) induce the same problems as selection on main effects? In particular, does dropping non-significant (or non-AIC-justified) interactions have the side effect of inducing overconfidence (type I errors, etc.) in the main effects?
 
 To answer this question, I ran simulations following [@forstmeierCryptic2011]{.citeauthor}'s design, but considered the special case where only interactions are considered for elimination, retaining all of the main effects in the model no matter what.
-In addition, I explored how different multiple comparisons corrections, or looking at the estimate-wise rather than the experiment-wise error rate, might change the conclusions. ([@forstmeierCryptic2011]{.citeauthor} do consider multiple comparisons corrections, but only the Bonferroni type.)
+I also explored how different multiple comparisons corrections, or looking at the estimate-wise rather than the experiment-wise error rate, might change the conclusions. ([@forstmeierCryptic2011]{.citeauthor} do consider multiple comparisons corrections, but only the Bonferroni type.)
+Finally, I updated [@forstmeierCryptic2011]{.citeauthor}'s literature review (from 2007) of a handful of journals in ecology and evolution, to see how much statistical practice has changed in the intervening two decades.
 
 ## Methods 
 
@@ -35,52 +36,57 @@ In addition, I explored how different multiple comparisons corrections, or looki
 
 As a first step, I (conceptually) replicated Forstmeier and Schielzeth's results. They simulated completely null models (where the parameters of all main effects and interactions were set to zero), with one to six balanced two-level factors as input variables, and optionally including two-way interactions (hence including up to ${6 \choose 2} + 6 = 21$ parameters beyond the intercept). They then fitted the models with and without stepwise simplification. They used base R's `step()` function, which sequentially drops the term that most decreases the AIC (respecting marginality, i.e. not attempting to drop any terms that are involved in higher-order interactions) until dropping any of the remaining terms will increase the AIC. (This is typically the minimum-AIC model, but may not be because of the stepwise construction.) Finally, they computed the family-wise (or "experimentwise") error rate (FWER), i.e. the probability of making *any* type 1 errors.
 
+Most of Forstmeier and Schielzeth's simulations were done with $N=50$ and $N=200$, with $N=30$ included for some analyses. I included $N=30$ throughout, both because this is not an uncommonly small sample size for studies in ecology and evolution, and to explore the results in a more extreme case.
+
 ```{r get-corrs, echo = FALSE}
 fc <- readRDS(here::here("forstmeier_sim", "output", "factor_correlations.rds"))
+vals <- round(fc$median_largest_r, 2)
 ```
 
-[@forstmeierCryptic2011]{.citeauthor}'s tried to make their factors as uncorrelated as possible. For convenience, I instead made sure each factor was exactly balanced (50% of observations in each level) and then shuffled the values for each factor randomly across observations. 
+[@forstmeierCryptic2011]{.citeauthor} made their factors as close to uncorrelated as possible. For convenience, I instead made sure each factor was exactly balanced (50% of observations in each level) and then shuffled the values for each factor randomly across observations. This procedure slightly complicates the results, as FWER are affected by correlation among predictor variables (and hence among parameters), but is simpler and more realistic, at least for observational studies where a factorial design is not possible.
+
+For each simulation I computed the largest correlation (the correlation distribution was approximately symmetric), and calculated the median of the largest-correlation values across simulations. The resulting medians were `r vals[1]` ($N=30$), `r vals[2]` ($N=50$) and `r vals[3]` ($N=200$).
 
 ### Multiple comparisons corrections
 
-I was curious how well various multiple comparisons correction (MCC) approaches would work to correct inference for unselected and selected model analyses.
+I was curious how well various multiple comparisons correction (MCC) approaches would work to correct inference for unselected and selected model analyses. Applying a 'perfect' MCC (i.e., one that reduces the FWER to exactly $\alpha$ in the case without model selection) also helps distinguish the effects of selection from those of multiple testing.
 
-* **Bonferroni**: this is the most common approach to MCC. It controls the FWER below a specified $\alpha$ level, regardless of correlation among hypotheses or the true proportion of null hypotheses. It's also very easy to implement (reject only if [$p<\alpha/k$)]{style="white-space: nowrap;"}
-* **Holm** (or "Holm-Bonferroni" or "sequentially rejective Bonferroni test") is the usually recommended less-conservative alternative to Bonferroni: it is robust to correlation, and uniformly more powerful than Bonferroni. 
-* the **Dunn-Šidák** correction solves the equation $p = 1-(1-\alpha)^k$ to get an $\alpha$ value that will give correct error rates for $k$ uncorrelated tests (it converges to Bonferroni for small $\alpha$).
-* **Single-step max-$t$**: this correction takes the exact correlations from the linear tests into account; it is equivalent to `adjust="mvt"` in `emmeans`, and gets back exactly to the nominal $\alpha$ value in the unselected case.
-
-For this particular simulation setup, however, with $\alpha \ll 1$ and all of the effects in the model null (i.e., all of the null hypotheses being tested are true), the first three approaches (Bonferroni, Holm, Dunn-Šidák) give nearly identical results.
-
+* *Bonferroni*: this is the most common approach to MCC, and the only one implemented by Forstmeier and Schielzeth. It controls the FWER below a specified $\alpha$ level, regardless of correlation among hypotheses or the true proportion of null hypotheses. It's also very easy to implement (reject only if [$p<\alpha/k$)]{style="white-space: nowrap;"}
+* *Holm* (or "Holm-Bonferroni" or "sequentially rejective Bonferroni test") is the usually recommended less-conservative alternative to Bonferroni: it is robust to correlation, and uniformly more powerful than Bonferroni. 
+* the *Dunn-Šidák* correction solves the equation $p = 1-(1-\alpha)^k$ to get an $\alpha$ value that will give correct error rates for $k$ uncorrelated tests (it converges to Bonferroni for small $\alpha$).
+* The *single-step max-$t$* correction [@hothornSimultaneousInference2008], implemented using `adjust="mvt"` in the `emmeans` package, accounts for the exact correlations among a set of hypothesis tests of a linear model. It is more computationally intensive than the other options, although this should rarely be an issue in practice.
 
 ### Limitation to interactions only
 
-@fig-fs-repro confirms that we can reconstruct F&S's Figure 1, with some minor changes (added $N=30$ as in F&S's Figure 3). The results are essentially the same, with slight differences probably due to the way that the experimental design was balanced. Without model simplification/selection, the experimentwise error rates are at or below [reasons discussed later] the expected null level (gray reference lines, $1-(1-\alpha)^k$, where $k$ is the number of coefficients tested, excluding the intercept); with model simplification, they're higher, especially in the models including two-way interactions.
+The main innovation, and deviation from Forstmeier and Schielzeth's approach, is that I also considered the effect of restricting model selection to interactions only (by setting the `scope` parameter to `(X1 + ... + Xm)^2` when running `step()`). I also distinguished between counting all false-positive parameter tests, including tests of interaction terms, in the FWER, vs. counting only type\ I errors in tests of main effects (as would be appropriate if the interaction terms were truly nuisance parameters). In applying multiple-comparisons corrections, I considered setting $k$ (the number of tests to correct for) to equal either the number of parameters in the full, unselected model, or only the number in the selected model. Using $k$ equal to the size of the full model seems more appropriate theoretically (since these tests are being done as part of the selection process), but one can easily imagine a researcher thinking that they only needed to correct for the parameters that survived the selection process.
+
+Finally, I also computed per-parameter rather than family-wise error rates, dividing the number of type\ I errors (based on uncorrected tests) by the total number of tests performed; this approach might be appropriate if a researcher was really going to consider each effect separately.
+
+## Results
+
+```{r load-results, echo=FALSE}
+res <- readRDS(here::here("forstmeier_sim", "output", "paper_results.rds"))
+round2 <- function(x) sprintf("%.2f", x)
+```
 
 ```{r fig-fs-repro}
-#| fig-cap: "Experimentwise error rates for a null regression simulation (nsim=5000), recreating Figure 1 from Forstmeier and Schielzeth."
+#| fig-cap: !expr 'paste0("Experimentwise error rates for a null regression simulation (", res$design$nsim, " simulations), approximately recreating Figure 1 from @forstmeierCryptic2011.")'
 knitr::include_graphics("output/fig1.png")
 ```
 
+@fig-fs-repro qualitatively reproduces Forstmeier and Schielzeth's Figure\ 1, with some minor changes (addition of $N=30$, change from zero-correlation covariates to balanced but independently selected covariate values). Without model selection (a), the experimentwise error rates are at or below (for reasons discussed later) the expected null level (gray reference lines, $1-(1-\alpha)^k$, where $k$ is the number of coefficients tested, excluding the intercept); with model simplification, the error rates are higher than the expected null level, especially for small sample sizes and in the models including two-way interactions.
 
 ```{r fig-corrections}
 #| fig-cap: "Experimentwise error rates using various multiple comparisons corrections methods (no model selection)."
 knitr::include_graphics("output/fig1_corrections_2panel.png")
 ```
 
-Because the tests are correlated in this case, the Bonferroni (and Dunn-Šidák and Holm) results are conservative, but only visibly so for $N=30$, $k=21$. (Remember that these procedures are intended to control the FWER *below* a specified $\alpha$ level ...) The single-step max-$t$ always gives close to the nominal FWER (its only disadvantages are that it's computationally expensive, and specific to linear models).
+For the unselected case (corresponding to @fig-fs-repro (a)), @fig-corrections compares FWER with Bonferroni corrections to that with the single-step max-$t$ approach.
+For this particular simulation setup, with $\alpha \ll 1$ and all of the effects in the model null (i.e., all of the null hypotheses being tested are true), all of the methods except single-step max-$t$ (Bonferroni, Holm, and Dunn-Šidák) give nearly identical results, so only Bonferroni is shown. 
 
-## interaction focus
+Because the tests within a single experiment are correlated, the Bonferroni (and Dunn-Šidák and Holm) results are conservative, but only visibly so for $N=30$, $k=21$. (Remember that these procedures are designed to control the FWER *below* a specified $\alpha$ level ...) The single-step max-$t$ always gives close to the nominal FWER: its only disadvantages are its computational cost, and its limitation to testing collections of contrasts in a linear model: in contrast, the other methods can all be applied to any collection of $p$-values.
 
-For the remainder of this piece, I'm only going to look at the "with 2-way interactions" case, since I'm primarily interested in how interactions are handled.
-
-I added a new form of stepwise selection (using the `scope` argument in `step`) that only tries to drop interaction terms (note that `step()` uses AIC, not $p$-values, to decide which terms to drop), leaving all main effects intact. I ran all of the different MC approaches, but only show max-$t$ in the results below (since it gives the best results for the unselected case). 
-
-* I computed the correction either with the original, 'maximal' $k$ (number of comparisons) [as F&S did], or with a naive $k$ ('minimal') based on the number of parameters remaining in the selected model
-* I also computed per-parameter (estimate) rather than experiment-wise error rates (no MC needed)
-* I counted errors either in all estimates (main effects and interactions) or in the main effects only
-
-The 'minimal-$k$' or per-parameter error rates are meant to mimic the approach of a well-meaning but naive analyst ...
+In the remainder of the results and discussion, I show only the max-$t$ results, as this method cleanly separates the effects of multiple comparisons and those of model selection.
 
 ```{r fig-maxt-selected}
 #| fig-cap: "Error rates under different scenarios: all estimates"
@@ -92,24 +98,27 @@ knitr::include_graphics("output/fig_maxT_selected.png")
 knitr::include_graphics("output/fig_perparam_selected.png")
 ```
 
-@fig-scenarios-diff zooms in on the difference between the two selection scenarios in @fig-perparam-selected. Within each replicate both scenarios are fitted to the same simulated data set, so the differences are paired and their confidence intervals are narrow. Apart from max-$t$ with minimal $k$ (where dropping main effects also shrinks $k$), the differences are all below 0.01.
+@fig-scenarios-diff zooms in on the difference between the two selection scenarios in @fig-perparam-selected. Within each replicate both scenarios are fitted to the same simulated data set, so the differences are paired and their confidence intervals are narrow. Apart from max-$t$ with minimal $k$ (where dropping main effects also shrinks $k$), the differences are all below `r round2(res$diff$scenario_excl_maxt_minimal)`.
 
 ```{r fig-scenarios-diff}
 #| fig-cap: "Paired differences in main-effects-only error rates between selection scenarios, selected (all) minus selected (interax only); ribbons are 95% CIs based on the per-replicate differences."
 knitr::include_graphics("output/fig1_mainonly_scenario_diff.png")
 ```
 
-## conclusions
+## Discussion and conclusions
 
-* **Restricting `step()` to discard only interactions (never main effects) barely reduces the type I error inflation.** Across the `selected (all)` vs. `selected (interax only)` scenarios (uncorrected rates, not shown; compare the two 'Selected' columns of @fig-maxt-selected for the same pattern with max-$t$ and per-parameter rates), the restricted version is slightly lower than the unrestricted one in essentially every with-interactions condition (the two are identical for $m=1$, where there are no interactions to drop). The gap is small relative to the inflation itself: at most about 3 percentage points (at $N=30$, $k=10$: 0.49 vs. 0.52), and only 2 points at $N=50$, $k=21$ (0.83 vs. 0.85). Most of the "cryptic multiple testing" problem comes from having many interaction terms available to prune in the first place, not from the additional freedom to also drop main effects.
+* **Restricting `step()` to discard only interactions (never main effects) barely reduces the type I error inflation.** Across the `selected (all)` vs. `selected (interax only)` scenarios (uncorrected rates, not shown; compare the two 'Selected' columns of @fig-maxt-selected for the same pattern with max-$t$ and per-parameter rates), the restricted version is slightly lower than the unrestricted one in essentially every with-interactions condition (the two are identical for $m=1$, where there are no interactions to drop). The gap is small relative to the inflation itself: at most about `r round(100 * res$gap$largest$gap)` percentage points (at $N=`r res$gap$largest$N`$, $k=`r res$gap$largest$k`$: `r round2(res$gap$largest$step_restricted)` vs. `r round2(res$gap$largest$step)`), and only `r round(100 * res$gap$N50$gap)` points at $N=50$, $k=21$ (`r round2(res$gap$N50$step_restricted)` vs. `r round2(res$gap$N50$step)`). Most of the "cryptic multiple testing" problem comes from having many interaction terms available to prune in the first place, not from the additional freedom to also drop main effects.
 * **Calibrating a correction on the selected model's own surviving terms
 [("minimal" $k$)]{style="white-space: nowrap;"} substantially undercorrects relative to calibrating on
 the pre-selection full model ("maximal" $k$, the paper's Fig. 3b
-approach)** (dotted vs. solid lines in @fig-maxt-selected). At $N=50$, $k$=21 (selected-all scenario), minimal-$k$ Dunn-Šidák/Holm/max-$t$ all still show $\approx$ 0.31-0.32 type I error, while
-maximal-$k$ brings them down to $\approx$ 0.18-0.19 -- both well above nominal
-0.05, but maximal is roughly half the inflation of minimal. The gap
+approach)** (dotted vs. solid lines in @fig-maxt-selected). At $N=50$, $k$=21 (selected-all scenario), minimal-$k$ Dunn-Šidák/Holm/max-$t$ all still show $\approx$ `r round2(res$calib$minimal[1])`-`r round2(res$calib$minimal[2])` type I error, while
+maximal-$k$ brings them down to $\approx$ `r round2(res$calib$maximal[1])`-`r round2(res$calib$maximal[2])` -- both well above nominal
+`r round2(res$design$alpha)`, but maximal is roughly half the inflation of minimal. The gap
 between the two calibrations grows with $N/k$, and even the "correct" maximal-$k$ calibration leaves substantial residual inflation at low $N$ relative to $k$, matching the paper's own finding that $P$-value adjustment on the minimal model doesn't fully solve the problem when the initial full model is (a) overfitted and (b) selected.
-* **testing only main effects helps, but doesn't fix the problem at low $N$ relative to $k$** (@fig-perparam-selected vs. @fig-maxt-selected). (Here we compute the maximal $k$ as the number of main effects, since we're not going to consider interaction terms at all.) The per-parameter error rates are essentially the same for main effects as for all effects. For max-$t$ after unrestricted selection, maximal-$k$ calibration is always at or below minimal-$k$, and both are lower than when all effects are tested: at $N=50$, $k=21$, 0.14 (maximal) and 0.18 (minimal) for main effects, vs. 0.18 and 0.32 for all effects. At $N=200$ the main-effects rate with maximal $k$ is close to nominal (0.06), but at $N=30$ it is still 0.26. When selection only drops interactions, minimal and maximal $k$ are both $m$, and the two calibrations give nearly the same rates.
+* **testing only main effects helps, but doesn't fix the problem at low $N$ relative to $k$** (@fig-perparam-selected vs. @fig-maxt-selected). (Here we compute the maximal $k$ as the number of main effects, since we're not going to consider interaction terms at all.) The per-parameter error rates are essentially the same for main effects as for all effects. For max-$t$ after unrestricted selection, maximal-$k$ calibration is always at or below minimal-$k$, and both are lower than when all effects are tested: at $N=50$, $k=21$, `r round2(res$maxt$main$maximal["50"])` (maximal) and `r round2(res$maxt$main$minimal["50"])` (minimal) for main effects, vs. `r round2(res$maxt$all$maximal["50"])` and `r round2(res$maxt$all$minimal["50"])` for all effects. At $N=200$ the main-effects rate with maximal $k$ is close to nominal (`r round2(res$maxt$main$maximal["200"])`), but at $N=30$ it is still `r round2(res$maxt$main$maximal["30"])`. When selection only drops interactions, minimal and maximal $k$ are both $m$, and the two calibrations give nearly the same rates.
+
+Didn't check bias in effect size or underestimation of standard errors, but expect them to be similar.
+
 
 ## AI use
 

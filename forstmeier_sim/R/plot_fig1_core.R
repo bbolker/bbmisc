@@ -14,8 +14,8 @@ make_fig1_plot <- function(results_path, col_unselected, col_selected, png_path)
   results <- readRDS(results_path)
 
   panel_labels <- c(
-    unselected = "(a) Without model simplification",
-    selected   = "(b) With model simplification"
+    unselected = "(a) Without model selection",
+    selected   = "(b) With model selection"
   )
 
   summ_raw <- results |>

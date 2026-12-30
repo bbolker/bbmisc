@@ -167,6 +167,21 @@ list(
                c("fig_maxT_selected.png", "fig_perparam_selected.png"))
   }, format = "file"),
 
+  ## -- numbers quoted in the report text --
+
+  tar_target(compute_paper_results_script,
+             here::here("forstmeier_sim", "R", "compute_paper_results.R"),
+             format = "file"),
+
+  tar_target(paper_results_file, {
+    corrections_results_file                ## dependency only
+    factor_correlations_file                ## dependency only
+    plot_corrections_by_scenario_core_file  ## dependency only
+    graphics_utils_file                      ## dependency only
+    source(compute_paper_results_script)
+    here::here("forstmeier_sim", "output", "paper_results.rds")
+  }, format = "file"),
+
   ## -- report: discusses and embeds the figures above --
 
   tar_target(forstmeier_sig_qmd_file, here::here("forstmeier_sim", "forstmeier_sig.qmd"),
@@ -192,6 +207,7 @@ list(
     fig1_corrections_by_N_png_file         ## dependency only
     factor_correlations_file               ## dependency only
     selection_plots_png_file               ## dependency only
+    paper_results_file                     ## dependency only
     quarto::quarto_render(input = forstmeier_sig_qmd_file, quiet = TRUE)
     here::here("forstmeier_sim", "forstmeier_sig.html")
   }, format = "file")
