@@ -46,7 +46,7 @@ pct <- function(x, n) {
 
 ## Methods
 
-- **Sampling frame:** all research articles in the September 2026 print
+- **Sampling frame (2026):** all research articles in the September 2026 print
   issues (Am Nat 208(3), Anim Behav, Ecology 107(9), Evolution 80(9)) and the
   September 2026 issues of Proc B (293(2078–2079)); `r nrow(screen)` articles.
 - **Screening:** titles and abstracts were used to classify each article as
@@ -54,6 +54,9 @@ pct <- function(x, n) {
   `r sum(screen$empirical == "y")` were empirical.
 - **Sample:** 10 empirical papers per journal were drawn at random (seed
   20261112), or all of them when a journal had fewer than 10 (Am Nat: 5).
+- **September 2007:** the same journals and procedure (seed 20261230), with
+  10 papers per journal (50 in total); Animal Behaviour was screened on titles
+  alone. Codes are in `coding_sept2007.csv`.
 - **Coding:** each paper's methods and results were coded for the fields in
   F&S's paragraph. The coding rules are in `coding_rules.md`. The main
   differences from a literal reading of "GLM" are:
@@ -69,9 +72,9 @@ pct <- function(x, n) {
   (including those with both experimental and observational parts), an
   interaction between a manipulated treatment and a variable that was
   measured rather than assigned (sex, population, species, site, date, ...).
-  Two borderline cases are counted.
+  One borderline case is counted.
 
-Percentages are followed by exact binomial 95% confidence intervals.
+Percentages are shown with exact binomial 95% confidence intervals.
 
 ## Results
 
@@ -85,33 +88,134 @@ coding |>
 ```
 
 ```{r summary}
-n_bayes <- sum(coding$uses_glm_2plus == "n" & grepl("^Bayesian", coding$model_class))
-many <- glm$n_explanatory_max >= 6
-## N_over_k_min: Inf = "large", NA = unknown
-low_nk <- many & !is.na(glm$N_over_k_min) & glm$N_over_k_min < 3
-big <- glm$n_terms_max > 5
-selected <- !grepl("^none", glm$model_selection) & glm$model_selection != ""
-expt <- filter(glm, design != "observational")
+## one column per survey; "n of N" cells with exact binomial 95% CIs
+cell <- function(x, n) {
+  if (n == 0) return("–")
+  ci <- 100 * binom.test(x, n)$conf.int
+  sprintf("%d/%d (%.0f%%)<br><small>%.0f–%.0f%%</small>", x, n, 100 * x / n, ci[1], ci[2])
+}
+rng <- function(x) {
+  x <- x[!is.na(x)]
+  if (!length(x)) return("–")
+  f <- function(v) ifelse(is.infinite(v), "large", format(signif(v, 2), trim = TRUE, scientific = FALSE))
+  sprintf("%s to %s<br><small>median %s; %d papers</small>",
+          f(min(x)), f(max(x)), f(median(x)), length(x))
+}
+## every number in a free-text entry such as "1-15" or "11, 19, 20"
+nums <- function(x) as.numeric(unlist(regmatches(x, gregexpr("[0-9]+(\\.[0-9]+)?", x))))
+## TRUE if a field records something other than "none"
+some <- function(x) !is.na(x) & x != "" & !grepl("^'?none", x)
 
-comparison <- tribble(
-  ~quantity, ~`2007 (F&S)`, ~`2026`,
-  "Empirical studies using GLMs with >= 2 predictors", pct(28, 50), pct(n_glm, n_emp),
-  "... counting Bayesian regressions too", "", pct(n_glm + n_bayes, n_emp),
-  "Studies with 6 or more predictors", pct(6, 28), pct(sum(many), n_glm),
-  "... of which N/k < 3", pct(3, 6),
-    sprintf("%d/%d (N/k known for %d)", sum(low_nk), sum(many), sum(many & !is.na(glm$N_over_k_min))),
-  "Interactions considered", "80%", pct(sum(glm$interactions == "y"), n_glm),
-  "Experimental studies with treatment x covariate interactions", pct(6, 11),
-    pct(sum(grepl("^y", expt$trt_x_covariate)), nrow(expt)),
-  "Models with > 5 terms that were simplified", pct(16, 16), pct(sum(big & selected), sum(big)),
-  "Any model selection or simplification", "", pct(sum(selected), n_glm),
-  "Full model presented", pct(2, 28), pct(sum(grepl("^y", glm$full_model_presented)), n_glm),
-  "Multiple-comparison correction across model terms", "not reported", pct(sum(!grepl("^none", glm$mcc) & glm$mcc != ""), n_glm),
-  "Post hoc pairwise adjustment (Tukey, Bonferroni, ...)", "not reported", pct(sum(!grepl("^none", glm$posthoc_adjustment) & glm$posthoc_adjustment != ""), n_glm),
-  "Either correction applied only after selection (minimal k)", "", pct(sum(grepl("minimal k", paste(glm$mcc, glm$posthoc_adjustment))), n_glm)
-)
-kable(comparison)
+summarise_survey <- function(d, hand_review = FALSE) {
+  d <- d[!grepl("^genomics", d$model_class), ]
+  g <- d[grepl("^y", d$uses_glm_2plus), ]
+  num <- function(x) suppressWarnings(as.numeric(x))
+  nk <- num(g$N_over_k_min)
+  many <- num(g$n_explanatory_max) >= 6
+  big <- num(g$n_terms_max) > 5
+  sel <- some(g$model_selection)
+  expt <- g[g$design != "observational", ]
+  ## the hand review records k and N as free text
+  k <- if (hand_review) sapply(g$k_params, function(x) if (length(nums(x))) max(nums(x)) else NA) else num(g$k_params_max)
+  N <- if (hand_review) nums(g$sample_size_N[sel]) else num(g$N_num[sel])
+  c(cell(nrow(g), nrow(d)),
+    cell(sum(many, na.rm = TRUE), nrow(g)),
+    cell(sum(many & nk < 3, na.rm = TRUE), sum(many & !is.na(nk), na.rm = TRUE)),
+    cell(sum(grepl("^y", g$interactions)), nrow(g)),
+    cell(sum(grepl("^y", expt$trt_x_covariate)), nrow(expt)),
+    cell(sum(big & sel, na.rm = TRUE), sum(big, na.rm = TRUE)),
+    cell(sum(sel), nrow(g)),
+    cell(sum(grepl("^y", g$full_model_presented)), nrow(g)),
+    cell(sum(some(g$mcc)), nrow(g)),
+    cell(sum(some(g$posthoc_adjustment)), nrow(g)),
+    rng(N), rng(k[sel]), rng(nk[sel]))
+}
+
+coding07 <- read.csv("coding_sept2007.csv")
+blind_post <- read.csv("review_blind.csv")
+
+fs <- c(cell(28, 50), cell(6, 28), cell(3, 6), "80%", cell(6, 11), cell(16, 16),
+        "at least 16/28<br><small>inferred</small>", cell(2, 28),
+        rep("not reported", 5))
+comparison <- data.frame(
+  quantity = c("Empirical studies using GLMs with ≥ 2 predictors",
+               "Studies with ≥ 6 predictors",
+               "… of which N/k < 3",
+               "Interactions considered",
+               "Experiments with treatment × covariate interactions",
+               "Models with > 5 terms that were simplified",
+               "Any model selection",
+               "Full model presented",
+               "Multiple-comparison correction across terms",
+               "Post hoc pairwise adjustment",
+               "N, papers using selection",
+               "k, papers using selection",
+               "Minimum N/k, papers using selection"),
+  `2007: F&S` = fs,
+  `2007: Claude` = summarise_survey(coding07),
+  `2026: Claude` = summarise_survey(coding_all),
+  `10 papers: Claude` = summarise_survey(coding_all[coding_all$doi %in% blind_post$doi, ]),
+  `10 papers: hand` = summarise_survey(blind_post, hand_review = TRUE),
+  check.names = FALSE)
+kable(comparison, escape = FALSE, format = "html",
+      table.attr = 'class="table table-sm table-striped"')
 ```
+
+- **10 papers:** a random subset of the 2026 papers that Claude coded as using
+  GLMs with ≥ 2 predictors, reviewed by hand (BMB). The hand review was done
+  without seeing Claude's codes, then corrected after feedback from Claude; the
+  corrected version is shown. The first row therefore does not estimate how
+  common GLMs are.
+- **Claude's columns** include all later corrections, including those prompted
+  by the hand review.
+- The N range for the hand review uses every number entered for N, so it is not
+  directly comparable with Claude's (one value per paper).
+- F&S also report that 8 of 28 studies (29%) did not give exact P values for
+  minimal models; this was not coded.
+
+## Mismatches
+
+### Claude's 2007 coding vs. F&S
+
+```{r mismatch}
+g07 <- filter(coding07, uses_glm_2plus == "y")
+anova07 <- grepl("AN[C]?OVA|MANCOVA", g07$model_class)
+simp <- function(i) {
+  big <- g07$n_terms_max > 5 & i
+  sprintf("%d/%d", sum(big & some(g07$model_selection)), sum(big))
+}
+```
+
+- **Close:** the share of studies using GLMs, interactions, and
+  treatment × covariate interactions.
+- **Far apart:** simplification of large models, any model selection, and
+  full-model presentation.
+- **Different papers:** the September 2007 issues held
+  `r nrow(read.csv("screen_sept2007.csv"))` items, of which
+  `r sum(read.csv("screen_sept2007.csv")$empirical == "y")` were judged
+  empirical. F&S used 50 without saying how they were chosen.
+- **ANOVAs:** `r sum(anova07)` of the `r nrow(g07)` GLM papers used ANOVA-type
+  models. Large models were simplified in `r simp(anova07)` of these and
+  `r simp(!anova07)` of the others.
+- **Rereading:** 11 large-model or low-confidence papers were reread (main
+  text). Four of the five large models coded as unsimplified are factorial
+  designs with no terms dropped. The fifth (10.1086/520115) dropped covariate
+  interactions after testing them, and is now counted as selection; this is a
+  judgement call.
+- **Possible explanations (untested):** F&S may not have counted fixed factorial
+  ANOVAs, or may have applied a stricter standard for "full model presented".
+- **Limits:** first-pass coding, mostly from extracted statistical passages; no
+  supplements were read; Claude knew F&S's figures while coding.
+
+### Claude vs. the hand review (10 papers, 2026)
+
+- **Agreement** on checked fields was 82% (106/129) for the version done
+  blind and 84% (109/129) after correction, both measured before Claude's own
+  corrections.
+- **Main sources of disagreement:** Claude counted the intercept in `k_params`
+  in some papers (since corrected); what counts as N (rows or the level of
+  replication); models missed by one reviewer (PGLS); and a factor with many
+  levels (generation) read as a single term.
 
 ### Model selection methods (2026)
 

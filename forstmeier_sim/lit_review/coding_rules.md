@@ -136,3 +136,8 @@ The summary tables in `lit_review.qmd` read text columns by pattern: begin
 `trt_x_covariate` and `full_model_presented` with `y` or `n`, and
 `model_selection`, `mcc` and `posthoc_adjustment` with `none` when there is
 none.
+
+## Numeric columns for summaries
+
+- `k_params_max`: the largest number in `k_params`, as a plain number.
+- `N_num`: sample size of the model with the smallest N/k, filled only for papers that used model selection.
