@@ -20,18 +20,6 @@
   seen for the recipient-lake models with sex and length; supplement not
   checked). `coding_rules.md` doesn't cover papers where only some models
   were simplified.
-- [ ] `lit_review.qmd` says two borderline treatment x covariate cases are
-  counted; there is now one.
-
-## 2007 calibration (after 2026 is done)
-
-- [ ] Rerun the same pipeline (TOC, abstract screening, sampling, fetching,
-  coding with `coding_rules.md`) on the September 2007 issues of the same five
-  journals and compare with F&S (28/50 = 56%, 6/28 with 6-17 predictors, 80%
-  interactions, 16/16 simplified, 2/28 full models). Keep outputs separate
-  (`*_sept2007.csv`). Decide whether to code all empirical papers or sample
-  10 per journal.
-
 ## Notes
 
 - Downloaded papers live in `papers/` (gitignored); a copy is in
