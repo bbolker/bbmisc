@@ -1,0 +1,140 @@
+row,journal,doi,title,category,empirical,reason,abstract_source
+0,AmNat,10.1086/520121,"Resource Competition, Character Displacement, and the Evolution of Deep Corolla Tubes",theory,n,,openalex
+1,AmNat,10.1086/520115,Genotype‐by‐Genotype Interactions Modified by a Third Species in a Plant‐Insect System,empirical,y,,openalex
+2,AmNat,10.1086/519401,Are Traits That Experience Reinforcement Also Under Sexual Selection?,empirical,y,,europepmc
+3,AmNat,10.1086/520117,Effects of Sample Standardization on Mean Species Detectabilities and Estimates of Relative Differences in Species Richness among Assemblages,methods,n,,europepmc
+4,AmNat,10.1086/519459,"Phylogeny, Regression, and the Allometry of Physiological Traits",methods (simulation),n,,openalex
+5,AmNat,10.1086/520122,Lizard Thermal Biology: Do Genders Differ?,empirical,y,,openalex
+6,AmNat,10.1086/519856,Animal Dispersal Dynamics Promoting Dioecy over Hermaphroditism,theory,n,,europepmc
+7,AmNat,10.1086/519855,Testing the Mechanisms by Which Source‐Sink Dynamics Alter Competitive Outcomes in a Model System,empirical,y,,openalex
+8,AmNat,10.1086/519853,"Integrating the Effects of Area, Isolation, and Habitat Heterogeneity on Species Diversity: A Unification of Island Biogeography and Niche Theory",theory,n,,openalex
+9,AmNat,10.1086/519854,"Dispersal Patterns, Dispersal Mechanisms, and Invasion Wave Speeds for Invasive Thistles",empirical,y,,europepmc
+10,AmNat,10.1086/519859,Use of the Abundance Spectrum and Relative‐Abundance Distributions to Analyze Assemblage Change in Massively Altered Landscapes,empirical,y,,openalex
+11,AmNat,10.1086/519860,Frequency Dependence and Cooperation: Theory and a Test with Bacteria,empirical,y,,openalex
+12,AmNat,10.1086/520120,Forage Nutritive Quality in the Serengeti Ecosystem: The Roles of Fire and Herbivory,empirical,y,,europepmc
+13,AmNat,10.1086/520119,Food‐Dependent Growth Leads to Overcompensation in Stage‐Specific Biomass When Mortality Increases: The Influence of Maturation versus Reproduction Regulation,theory,n,,openalex
+14,AmNat,10.1086/520116,Comparative Analyses Suggest That Information Transfer Promoted Sociality in Male Bats in the Temperate Zone,empirical,y,,europepmc
+15,AmNat,10.1086/520118,Geographic Variation in Body Size and Sexual Size Dimorphism of a Seed‐Feeding Beetle,empirical,y,,openalex
+16,AmNat,10.1086/519858,The Scaling of Abundance in Consumers and Their Resources: Implications for the Energy Equivalence Rule,empirical,y,borderline: theory tested against compiled data,europepmc
+17,AmNat,10.1086/519852,Sexual Selection and Senescence: Male Size‐Dimorphic Ungulates Evolved Relatively Smaller Molars than Females,empirical,y,,openalex
+18,AmNat,10.1086/519857,Resource Use Patterns Predict Long‐Term Outcomes of Plant Competition for Nutrients and Light,empirical,y,,openalex
+19,AnimBehav,10.1016/j.anbehav.2006.10.023,Colour characteristics of the blunt egg pole: cues for recognition of parasitic eggs as revealed by reflectance spectrophotometry,empirical,y,,title only
+20,AnimBehav,10.1016/j.anbehav.2006.12.026,Laterality in octopus eye use?,empirical,y,,title only
+21,AnimBehav,10.1016/j.anbehav.2006.11.026,Embraces for infant handling in spider monkeys: evidence for a biological market?,empirical,y,,title only
+22,AnimBehav,10.1016/j.anbehav.2006.11.027,"Modulation of pheromone trail strength with food quality in Pharaoh's ant, Monomorium pharaonis",empirical,y,,title only
+23,AnimBehav,10.1016/j.anbehav.2006.08.018,A test of simultaneous and successive negative contrast in fallow deer foraging behaviour,empirical,y,,title only
+24,AnimBehav,10.1016/j.anbehav.2006.12.017,Genetic relatedness of mates does not predict patterns of parentage in North American red squirrels,empirical,y,,title only
+25,AnimBehav,10.1016/j.anbehav.2007.02.004,The adaptive advantage of prolonged mating: a test of alternative hypotheses,empirical,y,,title only
+26,AnimBehav,10.1016/j.anbehav.2006.09.015,Should I stay or should I go? Natal dispersal in the brown bear,empirical,y,,title only
+27,AnimBehav,10.1016/j.anbehav.2006.12.015,Scent-marking investment is determined by sex and breeding status in meerkats,empirical,y,,title only
+28,AnimBehav,10.1016/j.anbehav.2006.12.018,Behavioural side-effects of insecticide resistance in aphids increase their vulnerability to parasitoid attack,empirical,y,,title only
+29,AnimBehav,10.1016/j.anbehav.2006.07.022,Protection in an ant–plant mutualism: an adaptation or a sensory trap?,empirical,y,,title only
+30,AnimBehav,10.1016/j.anbehav.2006.09.019,"The spatial organization and mating system of Horsfield's bronze-cuckoos, Chalcites basalis",empirical,y,,title only
+31,AnimBehav,10.1016/j.anbehav.2006.12.016,"Male age does not affect female fitness in a polyandrous beetle, Callosobruchus maculatus",empirical,y,,title only
+32,AnimBehav,10.1016/j.anbehav.2006.12.014,Feeding habitat selection by hunting leopards Panthera pardus in a woodland savanna: prey catchability versus abundance,empirical,y,,title only
+33,AnimBehav,10.1016/j.anbehav.2006.11.029,The importance of offspring value: maternal defence in parasitoid contests,empirical,y,,title only
+34,AnimBehav,10.1016/j.anbehav.2006.11.020,The economy of worker reproduction in Acromyrmex leafcutter ants,empirical,y,,title only
+35,AnimBehav,10.1016/j.anbehav.2007.01.015,"Effects of food preferences on token exchange and behavioural responses to inequality in tufted capuchin monkeys, Cebus apella",empirical,y,,title only
+36,AnimBehav,10.1016/j.anbehav.2006.12.013,"Nest tending increases reproductive success, sometimes: environmental effects on paternal care and mate choice in flagfish",empirical,y,,title only
+37,AnimBehav,10.1016/j.anbehav.2006.12.012,Sound source segregation in grey treefrogs: spatial release from masking by the sound of a chorus,empirical,y,,title only
+38,AnimBehav,10.1016/j.anbehav.2007.01.004,High levels of environmental noise erode pair preferences in zebra finches: implications for noise pollution,empirical,y,,title only
+39,AnimBehav,10.1016/j.anbehav.2006.11.024,Why is wing-spreading behaviour absent in blue-eyed shags?,empirical,y,,title only
+40,AnimBehav,10.1016/j.anbehav.2006.12.019,Individual choice of building material for nest construction by worker ants and the collective outcome for their colony,empirical,y,,title only
+41,AnimBehav,10.1016/j.anbehav.2007.06.002,Books received.,front matter/editorial,n,,title only
+42,AnimBehav,10.1016/j.anbehav.2006.11.032,Iberian green frog tadpoles may learn to recognize novel predators from chemical alarm cues of conspecifics,empirical,y,,title only
+43,AnimBehav,10.1016/s0003-3472(07)00396-x,editors page,front matter/editorial,n,,title only
+44,AnimBehav,10.1016/j.anbehav.2006.11.030,"Extreme fattening by sedge warblers, Acrocephalus schoenobaenus, is not triggered by food availability alone",empirical,y,,title only
+45,AnimBehav,10.1016/j.anbehav.2006.12.023,Nest ‘moulting’ in the ant Temnothorax albipennis,empirical,y,,title only
+46,AnimBehav,10.1016/j.anbehav.2006.11.023,Phenotypic correlates of digit ratio in a wild bird: implications for the study of maternal effects,empirical,y,,title only
+47,AnimBehav,10.1016/j.anbehav.2007.06.003,In Focus,front matter/editorial,n,,title only
+48,AnimBehav,10.1016/j.anbehav.2007.01.003,Genotypic variation in refractory periods and habitat selection by natal dispersers,empirical,y,,title only
+49,AnimBehav,10.1016/j.anbehav.2007.01.002,Female preference variation has implications for the maintenance of an alternative mating strategy in a swordtail fish,empirical,y,,title only
+50,AnimBehav,10.1016/j.anbehav.2006.09.018,Experience during a period of right hemispheric dominance alters attention to spatial information in the domestic chick,empirical,y,,title only
+51,AnimBehav,10.1016/j.anbehav.2006.08.020,Prey swarming: which predators become confused and why?,empirical,y,,title only
+52,AnimBehav,10.1016/j.anbehav.2006.11.021,The function of mobbing in cooperative meerkats,empirical,y,,title only
+53,AnimBehav,10.1016/j.anbehav.2006.11.031,Associating with kin affects the trade-off between energy intake and exposure to predators in a social bird species,empirical,y,,title only
+54,AnimBehav,10.1016/j.anbehav.2006.10.026,"Badgers, Meles meles, discriminate between neighbour, alien and self scent",empirical,y,,title only
+55,Ecology,10.1890/06-1784.1,REPRODUCTION ON THE EDGE: LARGE-SCALE PATTERNS OF INDIVIDUAL PERFORMANCE IN A MARINE INVERTEBRATE,empirical,y,,openalex
+56,Ecology,10.1890/06-1889.1,IMPACT OF CURVE CONSTRUCTION AND COMMUNITY DYNAMICS ON THE SPECIES–TIME RELATIONSHIP,empirical,y,"borderline: methodological question, analyses field data",openalex
+57,Ecology,10.1890/06-2098.1,THE ROLE OF ENVIRONMENTAL AND SPATIAL FACTORS FOR THE COMPOSITION OF AQUATIC BACTERIAL COMMUNITIES,empirical,y,,openalex
+58,Ecology,10.1890/06-0645.1,NEW METHODS FOR QUANTIFYING THE SPATIAL STORAGE EFFECT: AN ILLUSTRATION WITH DESERT ANNUALS,methods,n,,openalex
+59,Ecology,10.1890/06-0570.1,ALLOCHTHONOUS SUBSIDY OF PERIODICAL CICADAS AFFECTS THE DYNAMICS AND STABILITY OF POND COMMUNITIES,empirical,y,,openalex
+60,Ecology,10.1890/06-0957.1,ANALYZING ANIMAL MOVEMENTS USING BROWNIAN BRIDGES,methods,n,,openalex
+61,Ecology,10.1890/0012-9658(2007)88[2410:pap]2.0.co;2,Primates and Predators,book review,n,,openalex
+62,Ecology,10.1890/06-0857.1,PREDICTABILITY OF REEF FISH RECRUITMENT IN A HIGHLY VARIABLE NURSERY HABITAT,empirical,y,,openalex
+63,Ecology,10.1890/06-1775.1,"CONTROLS ON VEGETATION STRUCTURE IN SOUTHWESTERN PONDEROSA PINE FORESTS, 1941 AND 2004",empirical,y,,openalex
+64,Ecology,10.1890/06-2000.1,BLUE TITS USE FLEDGLING QUANTITY AND QUALITY AS PUBLIC INFORMATION IN BREEDING SITE CHOICE,empirical,y,,openalex
+65,Ecology,10.1890/06-0881.1,WHOLE-COMMUNITY MUTUALISM: ASSOCIATED INVERTEBRATES FACILITATE A DOMINANT HABITAT-FORMING SEAWEED,empirical,y,,openalex
+66,Ecology,10.1890/06-1714.1,ESTIMATING TREND PRECISION AND POWER TO DETECT TRENDS ACROSS GROUPED COUNT DATA,methods,n,,openalex
+67,Ecology,10.1890/06-1701.1,INTERFERENCE COMPETITION BETWEEN INTRODUCED BLACK RATS AND ENDEMIC GALÁPAGOS RICE RATS,empirical,y,,openalex
+68,Ecology,10.1890/06-1405.1,EXTINCTION-EFFECTIVE POPULATION INDEX: INCORPORATING LIFE-HISTORY VARIATIONS IN POPULATION VIABILITY ANALYSIS,methods,n,,openalex
+69,Ecology,10.1890/06-1591.1,PROCESS-BASED MODELING OF SPECIES' DISTRIBUTIONS: WHAT LIMITS TEMPERATE TREE SPECIES' RANGE BOUNDARIES?,theory/simulation,n,,openalex
+70,Ecology,10.1890/06-1046.1,MORTALITY OF LARGE TREES AND LIANAS FOLLOWING EXPERIMENTAL DROUGHT IN AN AMAZON FOREST,empirical,y,,openalex
+71,Ecology,10.1890/06-1217.1,FACILITATION ACROSS STRESS GRADIENTS: THE IMPORTANCE OF LOCAL ADAPTATION,empirical,y,,openalex
+72,Ecology,10.1890/07-0048.1,PLANKTON BIODIVERSITY ALONG A GRADIENT OF PRODUCTIVITY AND ITS MEDIATION BY MACROPHYTES,empirical,y,,openalex
+73,Ecology,10.1890/06-1634.1,MOSS SPECIES BENEFITS FROM BREAKDOWN OF CYCLIC RODENT DYNAMICS IN BOREAL FORESTS,empirical,y,,openalex
+74,Ecology,10.1890/0012-9658(2007)88[2412:bamrta]2.0.co;2,Books and Monographs Received Through April 2007,front matter/editorial,n,,title only
+75,Ecology,10.1890/06-1195.1,WOODY PLANT RICHNESS AND NDVI RESPONSE TO DROUGHT EVENTS IN CATALONIAN (NORTHEASTERN SPAIN) FORESTS,empirical,y,,openalex
+76,Ecology,10.1890/06-1746.1,ENVIRONMENTAL CONTROLS ON THE LANDSCAPE-SCALE BIOGEOGRAPHY OF STREAM BACTERIAL COMMUNITIES,empirical,y,,openalex
+77,Ecology,10.1890/06-0344.1,INTRODUCED TROUT SEVER TROPHIC CONNECTIONS IN WATERSHEDS: CONSEQUENCES FOR A DECLINING AMPHIBIAN,empirical,y,,openalex
+78,Ecology,10.1890/06-0737.1,NEIGHBORHOOD AND COMMUNITY INTERACTIONS DETERMINE THE SPATIAL PATTERN OF TROPICAL TREE SEEDLING SURVIVAL,empirical,y,,openalex
+79,Ecology,10.1890/06-1238.1,INVADING PARASITOIDS SUFFER NO ALLEE EFFECT: A MANIPULATIVE FIELD EXPERIMENT,empirical,y,,openalex
+80,Ecology,10.1890/06-1449.1,INSECTS MEDIATE THE EFFECTS OF PROPAGULE SUPPLY AND RESOURCE AVAILABILITY ON A PLANT INVASION,empirical,y,,openalex
+81,Ecology,10.1890/0012-9658(2007)88[2411:aclalf]2.0.co;2,A Closer Look at Lampreys for the Non-specialist,book review,n,,openalex
+82,Ecology,10.1890/06-1343.1,SOIL VS. CANOPY SEED STORAGE AND PLANT SPECIES COEXISTENCE IN SPECIES-RICH AUSTRALIAN SHRUBLANDS,empirical,y,,openalex
+83,Evolution,10.1111/j.1558-5646.2007.00175.x,THE SIGNIFICANCE OF MULTIPLE MATING IN THE SOCIAL WASP VESPULA MACULIFRONS,empirical,y,,openalex
+84,Evolution,10.1111/j.1558-5646.2007.00177.x,VIRAL EPIZOOTIC REVEALS INBREEDING DEPRESSION IN A HABITUALLY INBREEDING MAMMAL,empirical,y,,openalex
+85,Evolution,10.1111/j.1558-5646.2007.00174.x,ASSORTATIVE MATING IN POISON-DART FROGS BASED ON AN ECOLOGICALLY IMPORTANT TRAIT,empirical,y,,openalex
+86,Evolution,10.1111/j.1558-5646.2007.00186.x,"TOWARD A BETTER UNDERSTANDING OF THE ""TRANSVERSE RANGE BREAK"": LINEAGE DIVERSIFICATION IN SOUTHERN CALIFORNIA",empirical,y,,openalex
+87,Evolution,10.1111/j.1558-5646.2007.00182.x,DO REEFS DRIVE DIVERSIFICATION IN MARINE TELEOSTS? EVIDENCE FROM THE PUFFERFISH AND THEIR ALLIES (ORDER TETRAODONTIFORMES),empirical,y,,openalex
+88,Evolution,10.1111/j.1558-5646.2007.00176.x,THE IMPORTANCE OF CLUTCH CHARACTERISTICS AND LEARNING FOR ANTIPARASITE ADAPTATIONS IN HOSTS OF AVIAN BROOD PARASITES,theory,n,,openalex
+89,Evolution,10.1111/j.1558-5646.2007.00178.x,CLINAL VARIATION IN MHC DIVERSITY WITH TEMPERATURE: EVIDENCE FOR THE ROLE OF HOST?PATHOGEN INTERACTION ON LOCAL ADAPTATION IN ATLANTIC SALMON,empirical,y,,openalex
+90,Evolution,10.1111/j.1558-5646.2007.00185.x,THE IMPORTANCE OF INITIAL PROTECTION OF CONSPICUOUS MUTANTS FOR THE COEVOLUTION OF DEFENSE AND APOSEMATIC SIGNALING OF THE DEFENSE: A MODELING STUDY,theory,n,,openalex
+91,Evolution,10.1111/j.1558-5646.2007.00187.x,"BURNING PHYLOGENIES: FIRE, MOLECULAR EVOLUTIONARY RATES, AND DIVERSIFICATION",empirical,y,,openalex
+92,Evolution,10.1111/j.1558-5646.2007.00179.x,NATURAL SELECTION IN POPULATIONS SUBJECT TO A MIGRATION LOAD,empirical,y,,openalex
+93,Evolution,10.1111/j.1558-5646.2007.00180.x,SPONTANEOUS EMERGENCE OF A NEW WOLBACHIA PHENOTYPE,empirical,y,,openalex
+94,Evolution,10.1111/j.1558-5646.2007.00172.x,COEVOLUTION BETWEEN HISPANIOLAN CROSSBILLS AND PINE: DOES MORE TIME ALLOW FOR GREATER PHENOTYPIC ESCALATION AT LOWER LATITUDE?,empirical,y,,openalex
+95,Evolution,10.1111/j.1558-5646.2007.00171.x,ECOLOGICAL SPECIATION IN GAMBUSIA FISHES,empirical,y,,openalex
+96,Evolution,10.1111/j.1558-5646.2007.00173.x,A PHYLOGENETIC HOT SPOT FOR EVOLUTIONARY NOVELTY IN MIDDLE AMERICAN TREEFROGS,empirical,y,,openalex
+97,Evolution,10.1111/j.1558-5646.2007.00181.x,GEOLOGICAL AND CLIMATIC FORCES DRIVING SPECIATION IN THE CONTINENTALLY DISTRIBUTED TRILLING CHORUS FROGS (PSEUDACRIS),empirical,y,,openalex
+98,Evolution,10.1111/j.1558-5646.2007.00208.x,PROMISCUITY DRIVES SEXUAL SELECTION IN A SOCIALLY MONOGAMOUS BIRD,empirical,y,,openalex
+99,Evolution,10.1111/j.1558-5646.2007.00184.x,THE ROLE OF NATURAL ENEMIES IN THE EXPRESSION AND EVOLUTION OF MIXED MATING IN HERMAPHRODITIC PLANTS AND ANIMALS,review/perspective,n,,openalex
+100,Evolution,10.1111/j.1558-5646.2007.00183.x,NONUNIFORM PROCESSES OF CHROMOSOME EVOLUTION IN SEDGES (CAREX: CYPERACEAE),empirical,y,,openalex
+101,ProcB,10.1098/rspb.2007.0656,The smell of parents: breeding status influences cuticular hydrocarbon pattern in the burying beetle Nicrophorus vespilloides,empirical,y,,crossref
+102,ProcB,10.1098/rspb.2007.0487,Habitat-dependent call divergence in the common cuckoo: is it a potential signal for assortative mating?,empirical,y,,crossref
+103,ProcB,10.1098/rspb.2007.0237,The cabbage aphid: a walking mustard oil bomb,empirical,y,,crossref
+104,ProcB,10.1098/rspb.2007.0554,Fuelling decisions in migratory birds: geomagnetic cues override the seasonal effect,empirical,y,,crossref
+105,ProcB,10.1098/rspb.2007.0675,Miniaturized orb-weaving spiders: behavioural precision is not limited by small size,empirical,y,borderline: review plus new data,crossref
+106,ProcB,10.1098/rspb.2007.0477,Individuation and holistic processing of faces in rhesus monkeys,empirical,y,,crossref
+107,ProcB,10.1098/rspb.2007.0588,How to look like a mallow: evidence of floral mimicry between Turneraceae and Malvaceae,empirical,y,,crossref
+108,ProcB,10.1098/rspb.2007.0561,"Environmental uncertainty, autocorrelation and the evolution of survival",theory,n,,crossref
+109,ProcB,10.1098/rspb.2007.0622,Behavioural syndromes in Merriam's kangaroo rats ( Dipodomys merriami ): a test of competing hypotheses,empirical,y,,crossref
+110,ProcB,10.1098/rspb.2007.0542,Control of a highly pathogenic H5N1 avian influenza outbreak in the GB poultry flock,theory/simulation,n,,crossref
+111,ProcB,10.1098/rspb.2007.0546,High-testosterone men reject low ultimatum game offers,empirical,y,,crossref
+112,ProcB,10.1098/rspb.2007.0690,Energetic costs of parasitism in the Cape ground squirrel Xerus inauris,empirical,y,,crossref
+113,ProcB,10.1098/rspb.2007.0529,Spatial structure inhibits the rate of invasion of beneficial mutations in asexual populations,empirical,y,,crossref
+114,ProcB,10.1098/rspb.2007.0583,Stichopin-containing nerves and secretory cells specific to connective tissues of the sea cucumber,empirical,y,,crossref
+115,ProcB,10.1098/rspb.2007.0429,"A new probable stem lineage crustacean with three-dimensionally preserved soft parts from the Herefordshire (Silurian) Lagerstätte, UK",empirical,y,,crossref
+116,ProcB,10.1098/rspb.2007.0432,Courtship and genetic quality: asymmetric males show their best side,empirical,y,,crossref
+117,ProcB,10.1098/rspb.2007.0515,Trophic network models explain instability of Early Triassic terrestrial communities,theory/simulation,n,,crossref
+118,ProcB,10.1098/rspb.2007.0607,Flight muscle myofibrillogenesis in the pupal stage of Drosophila as examined by X-ray microdiffraction and conventional diffraction,empirical,y,,crossref
+119,ProcB,10.1098/rspb.2007.0564,The complex structure of hunter–gatherer social networks,empirical,y,,crossref
+120,ProcB,10.1098/rspb.2007.0186,Democracy in animals: the evolution of shared group decisions,review/perspective,n,,crossref
+121,ProcB,10.1098/rspb.2007.0407,Potential for female kin associations in wild western gorillas despite female dispersal,empirical,y,,crossref
+122,ProcB,10.1098/rspb.2007.0543,Aggressive mimics profit from a model–signal receiver mutualism,empirical,y,,crossref
+123,ProcB,10.1098/rspb.2007.0569,Convergent exaptation and adaptation in solitary island lizards,empirical,y,,crossref
+124,ProcB,10.1098/rspb.2007.0417,The scaling of leaf area and mass: the cost of light interception increases with leaf size,empirical,y,,crossref
+125,ProcB,10.1098/rspb.2007.0576,Cortical processing and perceived timing,empirical,y,,crossref
+126,ProcB,10.1098/rspb.2007.0794,"Using molecules to connect organisms, populations and communities",front matter/editorial,n,,openalex
+127,ProcB,10.1098/rspb.2007.0619,Evolution of a cichlid fish in a Lake Malawi satellite lake,empirical,y,,crossref
+128,ProcB,10.1098/rspb.2007.0457,Context matters: female aggression and testosterone in a year-round territorial neotropical songbird ( Thryothorus leucotis ),empirical,y,,crossref
+129,ProcB,10.1098/rspb.2007.0768,Genetic rescue persists beyond first-generation outbreeding in small populations of a rare plant,empirical,y,,crossref
+130,ProcB,10.1098/rspb.2007.0465,Palaeogenetic evidence supports a dual model of Neolithic spreading into Europe,empirical,y,,crossref
+131,ProcB,10.1098/rspb.2007.0664,Molecular epidemiology identifies only a single rabies virus variant circulating in complex carnivore communities of the Serengeti,empirical,y,,crossref
+132,ProcB,10.1098/rspb.2007.0473,Turning the other cheek: the viewpoint dependence of facial expression after-effects,empirical,y,,crossref
+133,ProcB,10.1098/rspb.2007.0712,A Silurian ‘marrellomorph’ arthropod,empirical,y,,crossref
+134,ProcB,10.1098/rspb.2007.0785,Genetic rescue and inbreeding depression in Mexican wolves,empirical,y,,crossref
+135,ProcB,10.1098/rspb.2007.0459,Biological solutions to transport network design,empirical,y,borderline: network analysis of experimental data,crossref
+136,ProcB,10.1098/rspb.2007.0585,A non-sperm transferring genital trait under sexual selection: an experimental approach,empirical,y,,crossref
+137,ProcB,10.1098/rspb.2007.0631,The effects of sulphide on growth and behaviour of the thiotrophic Zoothamnium niveum symbiosis,empirical,y,,crossref
+138,ProcB,10.1098/rspb.2007.0640,Source–sink dynamics shape the evolution of antibiotic resistance and its pleiotropic fitness cost,empirical,y,,crossref

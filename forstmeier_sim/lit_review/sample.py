@@ -3,17 +3,21 @@ random (all of them when a journal has fewer than 10). Writes sample.csv with
 every empirical paper in seeded random order per journal; `sampled` marks the
 first 10. If a sampled paper turns out not to be empirical on reading, mark it
 excluded and take the next paper in `rank` order for that journal.
+
+Usage: sample.py [SUFFIX SEED], reading screenSUFFIX.csv and writing
+sampleSUFFIX.csv; the defaults give the 2026 sample.
 """
 
 import csv
 import random
+import sys
 from pathlib import Path
 
 HERE = Path(__file__).parent
-SEED = 20261112
+SUFFIX, SEED = (sys.argv[1], int(sys.argv[2])) if len(sys.argv) > 1 else ("", 20261112)
 N_PER_JOURNAL = 10
 
-rows = [r for r in csv.DictReader(open(HERE / "screen.csv")) if r["empirical"] == "y"]
+rows = [r for r in csv.DictReader(open(HERE / f"screen{SUFFIX}.csv")) if r["empirical"] == "y"]
 rng = random.Random(SEED)
 
 out = []
@@ -24,7 +28,7 @@ for journal in sorted({r["journal"] for r in rows}):
         out.append({"journal": journal, "rank": rank, "sampled": "y" if rank <= N_PER_JOURNAL else "n",
                     "doi": r["doi"], "title": r["title"]})
 
-with open(HERE / "sample.csv", "w", newline="") as f:
+with open(HERE / f"sample{SUFFIX}.csv", "w", newline="") as f:
     w = csv.DictWriter(f, fieldnames=list(out[0]))
     w.writeheader()
     w.writerows(out)
