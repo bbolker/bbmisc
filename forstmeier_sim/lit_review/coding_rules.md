@@ -39,10 +39,22 @@ Decisions on what counts as "a GLM with two or more explanatory variables"
 - Post hoc pairwise adjustments within a factor (Tukey, emmeans-adjusted
   contrasts, Bonferroni/Holm on pairwise comparisons) go in
   `posthoc_adjustment` instead; they do not count as `mcc`.
+- `emmeans` pairwise comparisons with no stated adjustment are assumed to be
+  Tukey-adjusted.
 - In either column, a correction applied to a model after selection counts
   only as "minimal k": it corrects for the retained terms, not for those in
   the original model. Add "minimal k: applied after selection" inside the
   parentheses.
+
+## Sample size
+
+- N is the level of replication at which an effect is actually tested,
+  following level-counting rules for effects and grouping variables. In a
+  nested design (the effect does not vary within groups), N is the number of
+  groups. In a block design (the effect varies within groups), N is close to
+  the number of observations.
+- This is often hard to work out in a quick pass. If so, record the number of
+  observations and say so in `notes`.
 
 ## Numeric summaries
 
@@ -58,3 +70,69 @@ Decisions on what counts as "a GLM with two or more explanatory variables"
   than assigned (sex, population, species, site, date). Treatment x treatment
   interactions do not count. `y?` marks borderline cases, which are counted
   as `y`.
+
+## Data dictionary
+
+Columns of `coding.csv` and `review_blind.csv`, one row per paper. Terms,
+parameters and interactions refer to fixed effects. When `uses_glm_2plus = n`,
+the model-related columns can be left blank.
+
+### Paper metadata
+
+| Column | Meaning |
+|---|---|
+| `doi` | article DOI |
+| `journal` | journal name |
+| `title` | article title (`review_blind.csv` only) |
+| `url` | DOI link (`review_blind.csv` only) |
+| `file` | local copy of the article (`review_blind.csv` only) |
+| `supplement` | local copies of supplements, if any (`review_blind.csv` only) |
+
+### Study and models
+
+| Column | Values | Meaning |
+|---|---|---|
+| `empirical` | `y`/`n` | analyses empirical data (not a review, theory, simulation, methods paper or comment) |
+| `design` | `experimental`, `observational`, `both` | whether any predictors were manipulated |
+| `uses_glm_2plus` | `y`/`n` | fits at least one GLM (in the broad sense above) with two or more explanatory variables |
+| `model_class` | text | kinds of models fitted (LM, GLMM, ...), with family or software if useful; start with `genomics only` or `Bayesian` when that applies (the summary code matches on these) |
+| `n_explanatory` | text | number of explanatory variables, with details (e.g. a range across models) |
+| `n_explanatory_max` | number | predictors in the largest model |
+| `n_terms_incl_interactions` | text | number of model terms, counting each interaction as a term, with details |
+| `n_terms_max` | number | terms in the largest model, including interactions |
+| `k_params` | text | number of estimated coefficients, not counting the intercept (a factor with *L* levels contributes *L* − 1); a value or range, saying which model it refers to if unclear (no numeric maximum: it enters the summary only through `N_over_k_min`) |
+| `interactions` | `y`/`n` | any interaction considered, whether or not it was retained |
+| `interaction_type` | text | which variables interact |
+| `trt_x_covariate` | `y`, `y?`, `n` (+ text) | treatment × covariate interaction; blank for observational studies |
+
+### Sample size
+
+| Column | Values | Meaning |
+|---|---|---|
+| `sample_size_N` | text | sample size(s) for the model(s) |
+| `N_over_k` | text | sample size divided by `k_params` |
+| `N_over_k_min` | number | smallest N/k over the paper's models |
+
+### Selection and reporting
+
+| Column | Values | Meaning |
+|---|---|---|
+| `full_model_reconstructable` | `y`/`n` (+ text) | the reader can tell which terms were in the full model, whether or not its results are reported |
+| `model_selection` | `none` or text (+ details) | data-driven choice of fixed-effect terms: method (backward, AIC, ...) and what it was applied to |
+| `variables_discarded` | `y`/`n` (+ text) | any terms dropped from a model |
+| `full_model_presented` | `y`/`n`, `n/a` (+ text) | results reported for every term of the full model |
+| `mcc` | `none` or text | correction for the number of terms or models tested |
+| `posthoc_adjustment` | `none` or text | adjustment of pairwise comparisons within a factor |
+
+### Coder's assessment
+
+| Column | Values | Meaning |
+|---|---|---|
+| `confidence` | `high`, `medium`, `low` | how sure the coder is of the row as a whole |
+| `evidence` | text | quotes or locations (section, table) supporting the codes |
+| `notes` | text | anything else, including judgment calls |
+
+The summary tables in `lit_review.qmd` read text columns by pattern: begin
+`trt_x_covariate` and `full_model_presented` with `y` or `n`, and
+`model_selection`, `mcc` and `posthoc_adjustment` with `none` when there is
+none.
