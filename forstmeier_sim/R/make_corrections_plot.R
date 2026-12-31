@@ -95,7 +95,7 @@ experimentwise_plot <- function(data) {
     ## decades/halves, which would stretch the axis to the next 0.01/0.1
     scale_y_continuous(trans = "logit", limits = range(c(data$ci_lo, data$ci_hi, 0.05)),
                        breaks = c(0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.1)) +
-    ylab("Proportion with type I errors (experimentwise)")
+    ylab("Proportion with type I errors\n(experimentwise)")
 }
 
 ggsave(here::here("forstmeier_sim", "output", "fig1_corrections.png"),
@@ -107,8 +107,9 @@ summ_sig_2panel <- summ_sig |>
   mutate(method = factor(method, levels = method_labels[c("bonferroni", "maxT")],
                          labels = two_panel_labels))
 
-ggsave(here::here("forstmeier_sim", "output", "fig1_corrections_2panel.png"),
-       experimentwise_plot(summ_sig_2panel), width = 10, height = 4.5, dpi = 150)
+save_fig(experimentwise_plot(summ_sig_2panel),
+         here::here("forstmeier_sim", "output", "fig1_corrections_2panel.png"),
+         width = 10, height = 4.5)
 
 ## Per-parameter version. Reference curve alpha/k: under the global null
 ## each Bonferroni test rejects with probability exactly alpha/k, so this

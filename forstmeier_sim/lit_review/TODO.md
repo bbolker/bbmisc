@@ -9,7 +9,7 @@
 - [ ] Check "full model presented" against the appendices (not saved locally)
   for ecy.70531, ecy.70478, ecy.70477 and ecy.70458.
 - [ ] Mention random-effects selection in the main discussion
-  (`forstmeier_sig.qmd`), citing Matuschek et al. 2017.
+  (`interax_select.qmd`), citing Matuschek et al. 2017.
 - [x] Summary table: numeric `*_max`/`*_min` columns, treatment x covariate
   row, exact binomial CIs.
 - [x] Genomics-only papers dropped from the denominator (not replaced).

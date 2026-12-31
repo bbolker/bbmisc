@@ -1,5 +1,5 @@
 ## Writes output/paper_results.rds: a named list of the computed numbers
-## quoted in forstmeier_sig.qmd, stored unrounded. Elements:
+## quoted in interax_select.qmd, stored unrounded. Elements:
 ##   design    -- nsim, alpha, N, m, k_max
 ##   largest_r -- median (over designs) largest |r| among factors, named by N
 ##   unsel     -- unselected model, N = 30, m = 6: Bonferroni and max-t FWER
@@ -9,6 +9,20 @@
 ##                Dunn-Sidak/Holm/max-t for minimal and maximal k
 ##   maxt      -- selected (all) max-t rates at m = 6, indexed as
 ##                maxt[[estimates]][[multcomp_k]][[N]], estimates = all, main
+##   maxt_restricted_m4
+##             -- selected (interactions only) max-t rates for main effects,
+##                N = 30, m = 4, for minimal and maximal k
+##   maxt_restricted_all
+##             -- selected (interactions only) max-t rates for all estimates,
+##                N = 30: minimal k at m = 3, maximal k at m = 4
+##   maxt_restricted_N200, maxt_unrestricted_N200
+##             -- selected (interactions only) and selected (all) max-t rates
+##                with maximal k, N = 200, indexed as [[estimates]][[m]],
+##                estimates = all, main
+##   restricted_N30_m6
+##             -- selected (interactions only), N = 30, m = 6, indexed as
+##                [[measure]][[estimates]]: maxt_minimal (max-t FWER, minimal k)
+##                and perparam (uncorrected per-parameter rate)
 ##   diff      -- largest absolute differences between selection scenarios
 ##                (main effects only) and between all and main-effect
 ##                per-parameter rates
@@ -85,6 +99,37 @@ maxt <- lapply(c(all = "all", main = "main"), function(est) {
   })
 })
 
+maxt_restricted_m4 <- lapply(c(minimal = "minimal", maximal = "maximal"), function(cal) {
+  rate(estimates == "main", scenario == "step_restricted", criterion == "maxT",
+       multcomp_k == cal, N == 30, m == 4)
+})
+
+maxt_restricted_all <- lapply(list(minimal_m3 = list(k = "minimal", m = 3),
+                                   maximal_m4 = list(k = "maximal", m = 4)), function(x) {
+  rate(estimates == "all", scenario == "step_restricted", criterion == "maxT",
+       multcomp_k == x$k, N == 30, m == x$m)
+})
+
+maxt_N200 <- function(scen) {
+  lapply(c(all = "all", main = "main"), function(est) {
+    sapply(setNames(design$m, design$m), function(m_i) {
+      rate(estimates == est, scenario == scen, criterion == "maxT",
+           multcomp_k == "maximal", N == 200, m == m_i)
+    })
+  })
+}
+maxt_restricted_N200 <- maxt_N200("step_restricted")
+maxt_unrestricted_N200 <- maxt_N200("step")
+
+restricted_N30_m6 <- lapply(list(maxt_minimal = list(criterion = "maxT", k = "minimal"),
+                                 perparam = list(criterion = "perparam", k = "none")),
+                            function(x) {
+  sapply(c(all = "all", main = "main"), function(est) {
+    rate(estimates == est, scenario == "step_restricted", criterion == x$criterion,
+         multcomp_k == x$k, N == 30, m == 6)
+  })
+})
+
 scen_diff <- build_main_effects_scenario_diff(results_path)
 perparam <- rates |>
   filter(criterion == "perparam", scenario != "unselected") |>
@@ -101,5 +146,10 @@ diff <- list(
 )
 
 paper_results <- list(design = design, largest_r = largest_r, unsel = unsel, gap = gap,
-                      calib = calib, maxt = maxt, diff = diff, rates = rates)
+                      calib = calib, maxt = maxt,
+                      maxt_restricted_m4 = maxt_restricted_m4,
+                      maxt_restricted_all = maxt_restricted_all,
+                      maxt_restricted_N200 = maxt_restricted_N200,
+                      maxt_unrestricted_N200 = maxt_unrestricted_N200,
+                      restricted_N30_m6 = restricted_N30_m6, diff = diff, rates = rates)
 saveRDS(paper_results, file.path(out_dir, "paper_results.rds"))

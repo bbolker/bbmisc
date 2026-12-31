@@ -3,7 +3,7 @@ title: "GLM practice in ecology and evolution: September 2007 vs. September 2026
 format:
   html:
     embed-resources: true
-bibliography: ../forstmeier.bib
+bibliography: ../interax_select.bib
 execute:
   echo: false
   message: false

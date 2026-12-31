@@ -428,8 +428,8 @@ make_main_effects_scenario_diff_plot <- function(results_path, png_path) {
     scale_linetype_manual(values = c(minimal = "22", maximal = "solid", none = "solid"), name = "multcomp k") +
     scale_shape_manual(values = c(minimal = 17, maximal = 16, none = 1), name = "multcomp k") +
     m_k_scale_x() +
-    ylab("Difference in type I error rate (main effects only)\nselected (all) − selected (interactions only)") +
+    ylab("Difference in type I error rate\n(main effects only): selected (all)\n− selected (interactions only)") +
     zmargin
 
-  ggsave(png_path, fig, width = 10, height = 4.5, dpi = 150)
+  save_fig(fig, png_path, width = 10, height = 4.5)
 }

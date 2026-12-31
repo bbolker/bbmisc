@@ -21,8 +21,8 @@
 ##   plot_fig1_core.R         -- make_fig1_plot(): parametrized 2-panel a/b reproduction
 ##   plot_corrections_by_scenario_core.R -- patchwork scenario x correction-method figure
 ##
-## forstmeier_sig.qmd is a narrative Quarto report discussing and embedding
-## the figures above; it's rendered to forstmeier_sig.html by the pipeline's
+## interax_select.qmd is a narrative Quarto report discussing and embedding
+## the figures above; it's rendered to interax_select.html by the pipeline's
 ## final target.
 
 library(targets)
@@ -69,7 +69,7 @@ list(
     plot_fig1_core_file         ## dependency only
     graphics_utils_file          ## dependency only
     source(make_plot_script)
-    here::here("forstmeier_sim", "output", "fig1.png")
+    here::here("forstmeier_sim", "output", c("fig1.png", "fig1.pdf"))
   }, format = "file"),
 
   ## -- multiple-comparisons-correction comparison, unselected model only --
@@ -83,7 +83,7 @@ list(
     source(make_corrections_plot_script)
     here::here("forstmeier_sim", "output",
                c("fig1_corrections.png", "fig1_corrections_perparam.png",
-                 "fig1_corrections_2panel.png"))
+                 "fig1_corrections_2panel.png", "fig1_corrections_2panel.pdf"))
   }, format = "file"),
 
   ## -- scenario x correction-method comparison, combined via patchwork --
@@ -113,7 +113,8 @@ list(
     plot_corrections_by_scenario_core_file  ## dependency only
     graphics_utils_file                      ## dependency only
     source(make_main_effects_scenario_diff_plot_script)
-    here::here("forstmeier_sim", "output", "fig1_mainonly_scenario_diff.png")
+    here::here("forstmeier_sim", "output",
+               c("fig1_mainonly_scenario_diff.png", "fig1_mainonly_scenario_diff.pdf"))
   }, format = "file"),
 
   tar_target(make_corrections_by_method_plot_script,
@@ -164,7 +165,8 @@ list(
     graphics_utils_file                      ## dependency only
     source(make_selection_plots_script)
     here::here("forstmeier_sim", "output",
-               c("fig_maxT_selected.png", "fig_perparam_selected.png"))
+               c("fig_maxT_selected.png", "fig_perparam_selected.png",
+                 "fig_maxT_selected.pdf", "fig_perparam_selected.pdf"))
   }, format = "file"),
 
   ## -- numbers quoted in the report text --
@@ -184,20 +186,20 @@ list(
 
   ## -- report: discusses and embeds the figures above --
 
-  tar_target(forstmeier_sig_qmd_file, here::here("forstmeier_sim", "forstmeier_sig.qmd"),
+  tar_target(interax_select_qmd_file, here::here("forstmeier_sim", "interax_select.qmd"),
              format = "file"),
-  tar_target(forstmeier_bib_file, here::here("forstmeier_sim", "forstmeier.bib"),
+  tar_target(interax_select_bib_file, here::here("forstmeier_sim", "interax_select.bib"),
              format = "file"),
-  tar_target(forstmeier_csl_file, here::here("forstmeier_sim", "harvard-cite-them-right.csl"),
+  tar_target(interax_select_csl_file, here::here("forstmeier_sim", "harvard-cite-them-right.csl"),
              format = "file"),
 
   tar_target(citeauthor_filter_file, here::here("forstmeier_sim", "citeauthor.lua"),
              format = "file"),
 
-  tar_target(forstmeier_sig_html_file, {
-    forstmeier_sig_qmd_file                ## dependency only
-    forstmeier_bib_file                    ## dependency only
-    forstmeier_csl_file                    ## dependency only
+  tar_target(interax_select_html_file, {
+    interax_select_qmd_file                ## dependency only
+    interax_select_bib_file                    ## dependency only
+    interax_select_csl_file                    ## dependency only
     citeauthor_filter_file                 ## dependency only
     fig1_png_file                          ## dependency only
     fig1_corrections_png_file              ## dependency only
@@ -208,7 +210,23 @@ list(
     factor_correlations_file               ## dependency only
     selection_plots_png_file               ## dependency only
     paper_results_file                     ## dependency only
-    quarto::quarto_render(input = forstmeier_sig_qmd_file, quiet = TRUE)
-    here::here("forstmeier_sim", "forstmeier_sig.html")
+    quarto::quarto_render(input = interax_select_qmd_file, output_format = "html", quiet = TRUE)
+    here::here("forstmeier_sim", "interax_select.html")
+  }, format = "file"),
+
+  tar_target(interax_select_pdf_file, {
+    interax_select_qmd_file                ## dependency only
+    interax_select_bib_file                    ## dependency only
+    interax_select_csl_file                    ## dependency only
+    citeauthor_filter_file                 ## dependency only
+    fig1_png_file                          ## dependency only
+    fig1_corrections_png_file              ## dependency only
+    fig1_mainonly_scenario_diff_png_file   ## dependency only
+    factor_correlations_file               ## dependency only
+    selection_plots_png_file               ## dependency only
+    paper_results_file                     ## dependency only
+    interax_select_html_file               ## dependency only: no concurrent renders
+    quarto::quarto_render(input = interax_select_qmd_file, output_format = "pdf", quiet = TRUE)
+    here::here("forstmeier_sim", "interax_select.pdf")
   }, format = "file")
 )

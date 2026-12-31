@@ -123,3 +123,68 @@ m_k_scale_x <- function(breaks = 1:6, expand_add = 0.4) {
   )
 }
 
+
+## -- saving figures as PNG (for HTML) and TikZ-typeset PDF (for LaTeX) --
+
+## Rewrite a plot label as LaTeX source
+tex_label <- function(x) {
+  x <- gsub("#", "\\#", x, fixed = TRUE)
+  x <- gsub("max-t", "max-$t$", x, fixed = TRUE)
+  ## symbols in math italic: "m=1", "(k=1)", "N = 30", "N", "multcomp k"
+  x <- gsub("\\b([mk])=([0-9]+)", "$\\1=\\2$", x)
+  x <- gsub("^N = ([0-9]+)$", "$N = \\1$", x)
+  x <- gsub("^N$", "$N$", x)
+  x <- gsub("^multcomp k$", "multcomp $k$", x)
+  gsub("\u2212", "$-$", x, fixed = TRUE)
+}
+
+## A copy of `plot` with tex_label() applied to its axis titles, legend titles,
+## character tick labels and facet strips. This has to happen before the plot is converted to grobs:
+## TeX measures labels during layout, and fails on an unescaped "#".
+tex_plot <- function(plot) {
+  fix <- function(x) if (is.character(x)) tex_label(x) else x
+  plot$labels[] <- lapply(plot$labels, fix)
+  ## scales are reference objects, so copy them before changing their names
+  plot$scales <- plot$scales$clone()
+  for (s in plot$scales$scales) {
+    s$name <- fix(s$name)
+    if (is.character(s$labels)) s$labels <- fix(s$labels)
+  }
+  labeller <- plot$facet$params$labeller
+  if (!is.null(labeller)) {
+    ## a child object; `parent` must be forced, or reassigning plot$facet makes
+    ## the child its own parent (stack overflow)
+    child <- function(parent) {
+      force(parent)
+      ggplot2::ggproto(NULL, parent)
+    }
+    facet <- child(plot$facet)
+    facet$params$labeller <- function(labels) lapply(labeller(labels), tex_label)
+    plot$facet <- facet
+  }
+  plot
+}
+
+## Writes png_path and a PDF with the same stem, typeset by pdflatex via
+## tikzDevice. The PDF's physical size is `tex_scale` times the PNG's, so
+## that its text stays legible when scaled down to the width of a page.
+save_fig <- function(plot, png_path, width, height, dpi = 150, tex_scale = 0.75) {
+  ggplot2::ggsave(png_path, plot, width = width, height = height, dpi = dpi)
+
+  tex_dir <- tempfile("tikz")
+  dir.create(tex_dir)
+  on.exit(unlink(tex_dir, recursive = TRUE))
+  tex <- file.path(tex_dir, sub("\\.png$", ".tex", basename(png_path)))
+
+  tikzDevice::tikz(tex, width = width * tex_scale, height = height * tex_scale,
+                   standAlone = TRUE, sanitize = FALSE)
+  print(tex_plot(plot))
+  grDevices::dev.off()
+
+  status <- system2("pdflatex", c("-interaction=nonstopmode", "-halt-on-error",
+                                  "-output-directory", shQuote(tex_dir), shQuote(tex)),
+                    stdout = FALSE)
+  if (status != 0) stop("pdflatex failed for ", basename(tex))
+  file.copy(sub("\\.tex$", ".pdf", tex), sub("\\.png$", ".pdf", png_path), overwrite = TRUE)
+  invisible(png_path)
+}

@@ -70,5 +70,5 @@ make_fig1_plot <- function(results_path, col_unselected, col_selected, png_path)
     ylab("Proportion with type I errors") +
     zmargin
 
-  ggsave(png_path, fig, width = 10, height = 5, dpi = 150)
+  save_fig(fig, png_path, width = 10, height = 5)
 }

@@ -44,7 +44,7 @@ plot_selected <- function(data, ylab_text) {
 theme_set(theme_bw())
 
 fig_maxT <- plot_selected(dplyr::filter(selected_summary, criterion == criterion_labels[["maxT"]]),
-                          "Experimentwise type I error rate (single-step max-t)") +
+                          "Experimentwise type I error rate\n(single-step max-t)") +
   geom_line(aes(linetype = multcomp_k)) +
   geom_point(aes(shape = multcomp_k)) +
   scale_linetype_manual(values = c(minimal = "22", maximal = "solid"), name = "multcomp k") +
@@ -55,7 +55,7 @@ fig_perparam <- plot_selected(dplyr::filter(selected_summary, criterion == crite
   geom_line() +
   geom_point()
 
-ggsave(here::here("forstmeier_sim", "output", "fig_maxT_selected.png"),
-       fig_maxT, width = 11, height = 6.5, dpi = 150)
-ggsave(here::here("forstmeier_sim", "output", "fig_perparam_selected.png"),
-       fig_perparam, width = 11, height = 6.5, dpi = 150)
+save_fig(fig_maxT, here::here("forstmeier_sim", "output", "fig_maxT_selected.png"),
+         width = 11, height = 6.5)
+save_fig(fig_perparam, here::here("forstmeier_sim", "output", "fig_perparam_selected.png"),
+         width = 11, height = 6.5)

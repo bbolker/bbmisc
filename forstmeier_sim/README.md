@@ -174,8 +174,8 @@ tracks the same breakdown restricted to just the m main-effect terms
   `logit_breaks()` function directly (each panel needs its own
   independent range, incompatible with a single shared `limits=`).
 - `smoke_test.R` -- correctness and timing checks, run standalone.
-- `forstmeier_sig.qmd` -- a narrative Quarto report discussing and
-  embedding the figures above, rendered to `forstmeier_sig.html`.
+- `interax_select.qmd` -- a narrative Quarto report discussing and
+  embedding the figures above, rendered to `interax_select.html`.
 
 ## Outputs (`output/`)
 
@@ -201,7 +201,7 @@ tracks the same breakdown restricted to just the m main-effect terms
   experimentwise and per-parameter counts, and (for the with-interactions
   conditions) the main-effects-only breakdown and cross-check (see
   Simulation design).
-- `forstmeier_sig.html` -- rendered from `forstmeier_sig.qmd`.
+- `interax_select.html` -- rendered from `interax_select.qmd`.
 
 ## Key findings so far
 
