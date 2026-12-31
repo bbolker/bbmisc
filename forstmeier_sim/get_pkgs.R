@@ -6,7 +6,7 @@
 
 pkgs <- c(
   ## pipeline and reports
-  "targets", "here", "knitr", "rmarkdown", "quarto",
+  "targets", "here", "knitr", "pander", "rmarkdown", "quarto",
   ## simulation
   "broom", "mvtnorm", "future", "furrr", "RhpcBLASctl",
   ## data manipulation

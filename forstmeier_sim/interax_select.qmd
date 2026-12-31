@@ -143,6 +143,49 @@ knitr::include_graphics(fig_file("fig_perparam_selected"))
 knitr::include_graphics(fig_file("fig1_mainonly_scenario_diff"))
 ```
 
+```{r tbl-lit-review, echo=FALSE}
+#| tbl-cap: "TODO: caption"
+lit <- readRDS(here::here("forstmeier_sim", "output", "lit_review.rds"))$without_ci
+## the manuscript shows a subset of the survey table's rows and columns
+drop_rows <- match(c("Full model presented", "k, papers using selection"), lit$quantity)
+stopifnot(!anyNA(drop_rows))
+lit <- lit[-seq(drop_rows[1], drop_rows[2]), !startsWith(names(lit), "10 papers")]
+## put each cell's detail (median, number of papers) in parentheses
+lit[-1] <- lapply(lit[-1], sub, pattern = "\n(.*)$", replacement = " (\\1)")
+## math mode for symbols that PDF text fonts may lack
+lit$quantity <- lit$quantity |>
+  sub(pattern = "N/k < 3", replacement = "$N/k < 3$", fixed = TRUE) |>
+  gsub(pattern = "≥", replacement = "$\\geq$", fixed = TRUE) |>
+  gsub(pattern = "×", replacement = "$\\times$", fixed = TRUE)
+rownames(lit) <- NULL  ## pander prints non-default row names
+## table note, marked on F&S's percentage-only cell
+note <- "As reported; no count given."
+marked <- lit$quantity == "Interactions considered"
+stopifnot(sum(marked) == 1)
+mark <- if (knitr::is_latex_output()) "$^{a}$" else "^a^"
+if (knitr::is_latex_output()) {
+  ## pander tables become longtables, which cannot float; a kable tabular
+  ## goes inside a table environment
+  escape <- function(x) gsub("([%&])", "\\\\\\1", x)
+  lit[] <- lapply(lit, escape)
+  lit[["2007: F&S"]][marked] <- paste0(lit[["2007: F&S"]][marked], mark)
+  tab <- knitr::kable(lit, format = "latex", booktabs = TRUE, escape = FALSE, linesep = "\\addlinespace",
+               col.names = escape(names(lit)),
+               align = paste0(">{\\raggedright\\arraybackslash}p{", c(4.5, 3, 3, 3), "cm}"))
+  ## the note goes inside the tabular so that it floats with the table
+  knitr::asis_output(sub("\\end{tabular}",
+                         paste0("\\multicolumn{4}{l}{\\footnotesize ", mark, " ", note,
+                                "}\\\\\n\\end{tabular}"),
+                         tab, fixed = TRUE))
+} else {
+  lit[["2007: F&S"]][marked] <- paste0(lit[["2007: F&S"]][marked], mark)
+  ## a single asis string: separate pander() and cat() calls drop the table
+  tab <- pander::pandoc.table.return(lit, split.table = Inf, split.cells = c(30, rep(18, 3)),
+                                     justify = "left")
+  knitr::asis_output(paste0(tab, "\n", mark, " ", note, "\n"))
+}
+```
+
 ## Discussion and conclusions
 
 Contrary to my expectations, restricting model selection to discard only interactions fails to control the problem of selection-induced overconfidence. Focusing attention on main effects (i.e., treating interactions as true nuisance variables) helps a little bit, but doesn't fix the problem for small sample sizes and moderate to large numbers of covariates. Calibrating multiple comparisons corrections based on the number of surviving terms after model selection --- which is not really sensible but which might seem like a good idea to a naive analyst --- exacerbates the problem. Alternatively, researchers might be more concerned with per-parameter error rates than FWER (in which case they don't need to worry about the details of multiple comparisons corrections), but the problem can still be severe.

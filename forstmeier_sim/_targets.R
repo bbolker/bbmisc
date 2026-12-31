@@ -184,6 +184,22 @@ list(
     here::here("forstmeier_sim", "output", "paper_results.rds")
   }, format = "file"),
 
+  ## -- literature-survey comparison table --
+
+  tar_target(make_lit_review_data_script,
+             here::here("forstmeier_sim", "lit_review", "make_lit_review_data.R"),
+             format = "file"),
+  tar_target(lit_review_csv_files,
+             here::here("forstmeier_sim", "lit_review",
+                        c("coding.csv", "coding_sept2007.csv", "review_blind.csv")),
+             format = "file"),
+
+  tar_target(lit_review_data_file, {
+    lit_review_csv_files                   ## dependency only
+    source(make_lit_review_data_script, local = TRUE)
+    here::here("forstmeier_sim", "output", "lit_review.rds")
+  }, format = "file"),
+
   ## -- report: discusses and embeds the figures above --
 
   tar_target(interax_select_qmd_file, here::here("forstmeier_sim", "interax_select.qmd"),
@@ -210,6 +226,7 @@ list(
     factor_correlations_file               ## dependency only
     selection_plots_png_file               ## dependency only
     paper_results_file                     ## dependency only
+    lit_review_data_file                   ## dependency only
     quarto::quarto_render(input = interax_select_qmd_file, output_format = "html", quiet = TRUE)
     here::here("forstmeier_sim", "interax_select.html")
   }, format = "file"),
@@ -225,6 +242,7 @@ list(
     factor_correlations_file               ## dependency only
     selection_plots_png_file               ## dependency only
     paper_results_file                     ## dependency only
+    lit_review_data_file                   ## dependency only
     interax_select_html_file               ## dependency only: no concurrent renders
     quarto::quarto_render(input = interax_select_qmd_file, output_format = "pdf", quiet = TRUE)
     here::here("forstmeier_sim", "interax_select.pdf")

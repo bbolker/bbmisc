@@ -88,75 +88,9 @@ coding |>
 ```
 
 ```{r summary}
-## one column per survey; "n of N" cells with exact binomial 95% CIs
-cell <- function(x, n) {
-  if (n == 0) return("–")
-  ci <- 100 * binom.test(x, n)$conf.int
-  sprintf("%d/%d (%.0f%%)<br><small>%.0f–%.0f%%</small>", x, n, 100 * x / n, ci[1], ci[2])
-}
-rng <- function(x) {
-  x <- x[!is.na(x)]
-  if (!length(x)) return("–")
-  f <- function(v) ifelse(is.infinite(v), "large", format(signif(v, 2), trim = TRUE, scientific = FALSE))
-  sprintf("%s to %s<br><small>median %s; %d papers</small>",
-          f(min(x)), f(max(x)), f(median(x)), length(x))
-}
-## every number in a free-text entry such as "1-15" or "11, 19, 20"
-nums <- function(x) as.numeric(unlist(regmatches(x, gregexpr("[0-9]+(\\.[0-9]+)?", x))))
-## TRUE if a field records something other than "none"
-some <- function(x) !is.na(x) & x != "" & !grepl("^'?none", x)
-
-summarise_survey <- function(d, hand_review = FALSE) {
-  d <- d[!grepl("^genomics", d$model_class), ]
-  g <- d[grepl("^y", d$uses_glm_2plus), ]
-  num <- function(x) suppressWarnings(as.numeric(x))
-  nk <- num(g$N_over_k_min)
-  many <- num(g$n_explanatory_max) >= 6
-  big <- num(g$n_terms_max) > 5
-  sel <- some(g$model_selection)
-  expt <- g[g$design != "observational", ]
-  ## the hand review records k and N as free text
-  k <- if (hand_review) sapply(g$k_params, function(x) if (length(nums(x))) max(nums(x)) else NA) else num(g$k_params_max)
-  N <- if (hand_review) nums(g$sample_size_N[sel]) else num(g$N_num[sel])
-  c(cell(nrow(g), nrow(d)),
-    cell(sum(many, na.rm = TRUE), nrow(g)),
-    cell(sum(many & nk < 3, na.rm = TRUE), sum(many & !is.na(nk), na.rm = TRUE)),
-    cell(sum(grepl("^y", g$interactions)), nrow(g)),
-    cell(sum(grepl("^y", expt$trt_x_covariate)), nrow(expt)),
-    cell(sum(big & sel, na.rm = TRUE), sum(big, na.rm = TRUE)),
-    cell(sum(sel), nrow(g)),
-    cell(sum(grepl("^y", g$full_model_presented)), nrow(g)),
-    cell(sum(some(g$mcc)), nrow(g)),
-    cell(sum(some(g$posthoc_adjustment)), nrow(g)),
-    rng(N), rng(k[sel]), rng(nk[sel]))
-}
-
-coding07 <- read.csv("coding_sept2007.csv")
-blind_post <- read.csv("review_blind.csv")
-
-fs <- c(cell(28, 50), cell(6, 28), cell(3, 6), "80%", cell(6, 11), cell(16, 16),
-        "at least 16/28<br><small>inferred</small>", cell(2, 28),
-        rep("not reported", 5))
-comparison <- data.frame(
-  quantity = c("Empirical studies using GLMs with ≥ 2 predictors",
-               "Studies with ≥ 6 predictors",
-               "… of which N/k < 3",
-               "Interactions considered",
-               "Experiments with treatment × covariate interactions",
-               "Models with > 5 terms that were simplified",
-               "Any model selection",
-               "Full model presented",
-               "Multiple-comparison correction across terms",
-               "Post hoc pairwise adjustment",
-               "N, papers using selection",
-               "k, papers using selection",
-               "Minimum N/k, papers using selection"),
-  `2007: F&S` = fs,
-  `2007: Claude` = summarise_survey(coding07),
-  `2026: Claude` = summarise_survey(coding_all),
-  `10 papers: Claude` = summarise_survey(coding_all[coding_all$doi %in% blind_post$doi, ]),
-  `10 papers: hand` = summarise_survey(blind_post, hand_review = TRUE),
-  check.names = FALSE)
+source(here::here("forstmeier_sim", "lit_review", "make_lit_review_data.R"), local = TRUE)
+html_cell <- function(x) sub("\n(.*)$", "<br><small>\\1</small>", x)
+comparison[-1] <- lapply(comparison[-1], html_cell)
 kable(comparison, escape = FALSE, format = "html",
       table.attr = 'class="table table-sm table-striped"')
 ```
