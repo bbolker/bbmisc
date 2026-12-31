@@ -1,5 +1,5 @@
 ---
-title: "Data-driven dropping of interaction terms in regression models leads to overconfidence"
+title: "Data-driven selection of interaction terms in regression models leads to overconfidence"
 author: "Ben Bolker"
 date: today
 bibliography: interax_select.bib
@@ -87,6 +87,7 @@ I used Claude assistance to repeat [@forstmeierCryptic2011]{.citeauthor}'s liter
 
 ```{r load-results, echo=FALSE}
 res <- readRDS(here::here("forstmeier_sim", "output", "paper_results.rds"))
+ex <- readRDS(here::here("forstmeier_sim", "output", "lit_review_extras.rds"))
 round2 <- function(x) sprintf("%.2f", x)
 round3 <- function(x) sprintf("%.3f", x)
 ```
@@ -144,12 +145,13 @@ knitr::include_graphics(fig_file("fig1_mainonly_scenario_diff"))
 ```
 
 ```{r tbl-lit-review, echo=FALSE}
-#| tbl-cap: "TODO: caption"
+#| tbl-cap: "Results of literature review of ecology and evolution journals, comparing Forstmeier and Schielzeth's reported findings with Claude-assisted qualitative replications from both the original September 2007 time frame and similar papers from September 2026."
 lit <- readRDS(here::here("forstmeier_sim", "output", "lit_review.rds"))$without_ci
 ## the manuscript shows a subset of the survey table's rows and columns
 drop_rows <- match(c("Full model presented", "k, papers using selection"), lit$quantity)
 stopifnot(!anyNA(drop_rows))
 lit <- lit[-seq(drop_rows[1], drop_rows[2]), !startsWith(names(lit), "10 papers")]
+lit <- lit[lit$quantity != "Experiments with treatment × covariate interactions", ]
 ## put each cell's detail (median, number of papers) in parentheses
 lit[-1] <- lapply(lit[-1], sub, pattern = "\n(.*)$", replacement = " (\\1)")
 ## math mode for symbols that PDF text fonts may lack
@@ -185,6 +187,13 @@ if (knitr::is_latex_output()) {
   knitr::asis_output(paste0(tab, "\n", mark, " ", note, "\n"))
 }
 ```
+
+@tbl-lit-review compares the results of my Claude-driven literature reviews from 2007 and 2026 to Forstmeier and Schielzeth's reported conclusions. The table shows inevitable small differences in the 2007 results based on details of coding decisions: the biggest difference is in the number of papers found with more than 5 terms (16 for F\&S, 11 for Claude) and the proportion of those that used model simplification (100% for F\&S, 55% for Claude). The reason for this difference is unknown; it may be that F\&S did not include factorial ANOVAs in this category --- these models are rarely simplified --- but then the denominators would be even more different. The difference seems too large to be attributable to a different subsample of 50 papers of the 100+ empirical papers in the possible set.
+
+The manual review and coding of 10 randomly sampled papers from the 31 that Claude identified as using GLMs with $\ge$ 2 predictors largely agreed with Claude's (after fixing some errors that Claude identified), differing by at most one in the numerator or denominator and with similar ranges for quantitative values.
+
+The current review of 2007 papers is more optimistic than F&S's original (55% vs. 100% of papers using model simplification for large GLMs). The sad part is that, based on comparing Claude's 2007 and 2026 reviews the tendency to use these methods despite all of the advice against it has not changed much in two decades --- from 6/11 (55%) to 6/12 (50%). Furthermore, researchers are likely still overfitting models; the ratio of $N/k$ is below 3 (which Forstmeier and Schielzeth report as a threshold for inflation after multiple comparisons correction) in 1/10 paper from 2026, and below 15
+
 
 ## Discussion and conclusions
 

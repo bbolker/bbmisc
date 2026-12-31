@@ -197,7 +197,8 @@ list(
   tar_target(lit_review_data_file, {
     lit_review_csv_files                   ## dependency only
     source(make_lit_review_data_script, local = TRUE)
-    here::here("forstmeier_sim", "output", "lit_review.rds")
+    here::here("forstmeier_sim", "output",
+               c("lit_review.rds", "lit_review_extras.rds"))
   }, format = "file"),
 
   ## -- report: discusses and embeds the figures above --

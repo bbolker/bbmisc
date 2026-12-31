@@ -89,3 +89,23 @@ lit_review_table <- function(ci = TRUE) {
 comparison <- lit_review_table(ci = TRUE)
 saveRDS(list(with_ci = comparison, without_ci = lit_review_table(ci = FALSE)),
         here::here("forstmeier_sim", "output", "lit_review.rds"))
+
+## Values not shown in the table: papers with minimum N/k below a threshold,
+## as extras[[year]][[group]][[threshold]], where group is all papers with
+## multi-predictor GLMs ("glm") or those using model selection ("selection").
+## denominator counts only the papers with a known N/k, and n_papers counts
+## every paper in the group.
+nk_below <- function(nk, threshold) {
+  num <- sum(nk < threshold, na.rm = TRUE)
+  den <- sum(!is.na(nk))
+  list(numerator = num, denominator = den, proportion = num / den,
+       n_papers = length(nk))
+}
+nk_extras <- function(d) {
+  d <- d[!grepl("^genomics", d$model_class) & grepl("^y", d$uses_glm_2plus), ]
+  nk <- suppressWarnings(as.numeric(d$N_over_k_min))
+  lapply(list(glm = nk, selection = nk[some(d$model_selection)]),
+         function(x) lapply(c(lt3 = 3, lt15 = 15), nk_below, nk = x))
+}
+saveRDS(list(y2007 = nk_extras(coding07), y2026 = nk_extras(coding_all)),
+        here::here("forstmeier_sim", "output", "lit_review_extras.rds"))
